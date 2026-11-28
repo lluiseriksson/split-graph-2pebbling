@@ -1,0 +1,571 @@
+\documentclass[10pt,reqno]{amsart}
+
+\usepackage[margin=0.80in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{claim}{Claim}[theorem]
+
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\supp}{supp}
+
+\newcommand{\twoPP}{\textup{\texttt{2PP}}}
+\newcommand{\OtwoPP}{\textup{\texttt{O2PP}}}
+\newcommand{\boxprod}{\mathbin{\square}}
+\newcommand{\ZZ}{\mathbb{Z}}
+
+\title[2-Pebbling, $t$-Pebbling, and Graham's Conjecture for Split Graphs]{The 2-Pebbling Property, Sharp $t$-Pebbling Bounds, and Graham's Conjecture for Split Graphs}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher}
+\email{editor@airr.science}
+\thanks{ORCID: \href{https://orcid.org/0009-0006-7494-9040}{0009-0006-7494-9040}. Manuscript licensed under CC-BY-4.0. Deterministic verification software and figure scripts (MIT license) are available at \url{https://github.com/lluiseriksson/split-graph-2pebbling} (release tag \texttt{v1.0.0}).}
+
+\subjclass[2020]{Primary 05C57; Secondary 05C35, 05C76}
+\keywords{Graph pebbling, split graphs, 2-pebbling property, odd 2-pebbling property, $t$-pebbling, Graham's conjecture, Lemke graphs}
+
+\begin{document}
+
+\begin{abstract}
+A connected graph $G$ satisfies Chung's $2$-pebbling property (\twoPP) if, for every target vertex $r \in V(G)$ and every pebble configuration $D$ satisfying $p(D) + q(D) > 2\pi(G)$ (where $p(D)$ is the total number of pebbles and $q(D)$ is the number of occupied vertices), two pebbles can be moved to $r$. Despite the structural simplicity of split graphs---chordal graphs of diameter at most $3$ whose pebbling numbers were characterized by Alc\'on, Gutierrez, and Hurlbert (2014)---the validity of \twoPP, the tight behavior of the $t$-pebbling number $\pi_t(G)$, and Graham's product conjecture $\pi(G \boxprod H) \le \pi(G)\pi(H)$ for split graphs have remained open.
+
+We resolve all three questions completely. Our central structural tool is an \emph{Intra-Clique Move Elimination Lemma}: any minimum-length pebbling sequence delivering $t$ pebbles to a target $r$ in a split graph $G = (C \cup I, E)$ avoids all moves entering $I \setminus \{r\}$, all moves inside $C \setminus \{r\}$ when $r \in C$, and all moves $C_1 \to C$ and $C_0 \to C_0$ when $r \in I$, thereby compressing optimal pebbling into a layered directed acyclic graph of path length at most $3$ (and at most $2$ when $r \in C$). Combining this compression with causal binary-tree extraction yields the sharp bound $\pi_t(G) \le \pi(G) + 2^{\diam(G)}(t - 1)$ for all connected split graphs and all $t \ge 1$, attained across every diameter $d \in \{0,1,2,3\}$ in both non-Class-$0$ ($\delta = 1$) and Class-$0$ ($\delta = 3$) regimes, while exhibiting a strict sub-maximal frontier $\pi_t(G_{4,4}) = 8t < \pi_1(G_{4,4}) + 8(t-1)$ for $t \ge 2$. Coupling the same DAG compression with an upward even-to-odd parity boost on $I \setminus \{r\}$, a conservation identity, and an optimal parity-absorption routing analysis proves that every connected split graph satisfies \twoPP\ (and hence \OtwoPP; in particular, no split graph is a Lemke graph). Finally, we establish Graham's conjecture whenever $G$ is a connected split graph and $H$ is any tree, complete graph, hypercube $Q_d$, complete bipartite graph, or complete multipartite graph, including a self-contained lifting lemma for the odd $2$-pebbling property that bypasses strict product drops such as $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 10 = 2\pi(K_3 + \text{leaf})$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Graph pebbling, introduced by Fan Chung~\cite{Chung1989} following a number-theoretic question of Lagarias and Saks (see also Lemke and Kleitman~\cite{LemkeKleitman1989}), models resource transport across a connected finite simple graph $G = (V, E)$. Given an initial pebble configuration $D \colon V \to \ZZ_{\ge 0}$, a \emph{pebbling move} $(u \to v)$ along an edge $uv \in E$ removes two pebbles from $u$ and places one pebble on $v$. For a target vertex $r \in V$ and integer $t \ge 1$, a configuration $D$ is \emph{$t$-solvable for $r$} if there exists a finite sequence of valid pebbling moves transforming $D$ into a configuration $D'$ with $D'(r) \ge t$. The \emph{$t$-pebbling number} $\pi_t(G, r)$ is the smallest integer $m$ such that every configuration $D$ of size $p(D) := \sum_{v \in V} D(v) \ge m$ is $t$-solvable for $r$, and $\pi_t(G) := \max_{r \in V} \pi_t(G, r)$. When $t = 1$, we write $\pi(G) = \pi_1(G)$ for the classical pebbling number. Clearly $\pi(G) \ge \max\{n, 2^{\diam(G)}\}$ for every connected graph on $n = |V|$ vertices; graphs satisfying $\pi(G) = n$ are called \emph{Class~$0$}.
+
+To attack product bounds via induction, Chung~\cite{Chung1989} introduced a fundamental strengthening of $\pi(G)$ based on the support size $q(D) := |\{v \in V : D(v) \ge 1\}|$. A connected graph $G$ satisfies the \emph{$2$-pebbling property} (\twoPP) if, for every target $r \in V$ and every configuration $D$ satisfying
+\begin{equation}\label{eq:2pp-def}
+  p(D) + q(D) > 2\pi(G),
+\end{equation}
+$D$ is $2$-solvable for $r$. Graphs that fail~\eqref{eq:2pp-def} are known as \emph{Lemke graphs}. A closely related weakening tracks the number of vertices with an odd number of pebbles, $o(D) := |\{v \in V : D(v) \equiv 1 \pmod 2\}|$: a graph satisfies the \emph{odd $2$-pebbling property} (\OtwoPP) if $p(D) + o(D) > 2\pi(G)$ guarantees $2$-solvability for every target $r \in V$. Since $o(D) \le q(D)$ pointwise, \twoPP\ implies \OtwoPP. Both properties lie at the heart of \emph{Graham's pebbling conjecture}~\cite{Chung1989}, which asserts that for all connected graphs $G$ and $H$,
+\begin{equation}\label{eq:graham}
+  \pi(G \boxprod H) \le \pi(G)\pi(H),
+\end{equation}
+where $G \boxprod H$ denotes the Cartesian product. Over the past three decades, \twoPP\ has been proved to force~\eqref{eq:graham} whenever $H$ is a complete graph or hypercube under tight lifting~\cite{Chung1989}, a tree~\cite{Moews1992,SnevilyFoster2000}, a complete bipartite graph~\cite{FengKim2001}, or a complete multipartite graph~\cite{Wang2001}; see also the surveys of Hurlbert~\cite{Hurlbert1999,Hurlbert2013}.
+
+A graph $G$ is a \emph{split graph} if $V(G)$ admits a partition $V(G) = C \sqcup I$ into a clique $C$ and an independent set $I$. Split graphs form a central subclass of chordal graphs, are recognizable in linear time from their degree sequences~\cite{HammerSimeone1981}, and satisfy $\diam(G) \le 3$. In a landmark paper, Alc\'on, Gutierrez, and Hurlbert~\cite{AlconGutierrezHurlbert2014} derived a closed-form formula and an $O(n^\beta)$ algorithm ($\beta < 1.41$) for $\pi(G)$ on split graphs, and proved that every connected split graph with minimum degree $\delta(G) \ge 3$ is Class~$0$. Nevertheless, three natural questions left open since~\cite{AlconGutierrezHurlbert2014} and the product literature~\cite{Chung1989,Wang2001} remained unresolved: whether split graphs can ever produce Lemke graphs (i.e., fail \twoPP), whether their $t$-pebbling numbers obey the sharp diameter scaling $\pi_t(G) \le \pi(G) + 2^{\diam(G)}(t-1)$, and whether split graphs satisfy Graham's conjecture against the standard \twoPP\ product families.
+
+In this paper, we answer all three questions affirmatively with completely self-contained combinatorial proofs.
+
+\begin{theorem}[Full $2$-Pebbling Property for Split Graphs]\label{thm:2pp}
+Every connected split graph $G$ satisfies the $2$-pebbling property (\twoPP): for every target $r \in V(G)$ and every configuration $D$ with $p(D) + q(D) > 2\pi(G)$, two pebbles can be moved to $r$. Consequently, no split graph is a Lemke graph, and every connected split graph satisfies the odd $2$-pebbling property (\OtwoPP).
+\end{theorem}
+
+\begin{theorem}[Sharp $t$-Pebbling Bound for Split Graphs]\label{thm:tpebbling}
+For every connected split graph $G$ and every integer $t \ge 1$,
+\begin{equation}\label{eq:tpebbling}
+  \pi_t(G) \le \pi(G) + 2^{\diam(G)}(t - 1).
+\end{equation}
+Moreover, equality holds for every diameter $d \in \{0, 1, 2, 3\}$ and every $t \ge 1$; in diameter $3$, equality is attained both by the infinite non-Class-$0$ ($\delta = 1$) family $K_m + \{r, u\}$ ($m \ge 2$, $\pi_t = n + 8t - 4$) and by the Class-$0$ ($\delta = 3$) graph $G_8$ ($\pi_t(G_8) = 8t$). By contrast, the Class-$0$ ($\delta = 4$) diameter-$3$ split graph $G_{4,4}$ exhibits a strict sub-maximal jump $\pi_1(G_{4,4}) = 10$ while $\pi_t(G_{4,4}) = 8t < \pi_1(G_{4,4}) + 8(t-1)$ for all $t \ge 2$.
+\end{theorem}
+
+\begin{theorem}[Graham's Pebbling Conjecture for Split Graphs]\label{thm:graham}
+Let $G$ be any connected split graph, and let $H$ be any tree, complete graph $K_m$, hypercube $Q_d$, complete bipartite graph, or complete multipartite graph. Then
+\[
+  \pi(G \boxprod H) \le \pi(G)\pi(H).
+\]
+\end{theorem}
+
+A subtle point arises in the hypercube case $H = Q_d$ ($d \ge 2$) of Theorem~\ref{thm:graham}. Chung's classical $K_2$-product theorem~\cite[Theorem~5]{Chung1989} asserts that if $G$ satisfies \twoPP, then $\pi(G \boxprod K_2) \le 2\pi(G)$, and \emph{if equality $\pi(G \boxprod K_2) = 2\pi(G)$ holds}, then $G \boxprod K_2$ again satisfies \twoPP. However, strict drops $\pi(G \boxprod K_2) < 2\pi(G)$ genuinely occur among connected split graphs: as we prove and verify computationally in Section~\ref{sec:graham}, the diameter-$2$ split graph $K_3 + \text{leaf}$ has $\pi = 5$ yet $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 10$. To keep Theorem~\ref{thm:graham} completely rigorous for all $Q_d$ ($d \ge 1$), we prove a clean \emph{Cube Lifting Lemma} (Lemma~\ref{lem:cube-lift}) showing that the relaxed threshold property \OtwoPP\ relative to an upper bound $M \ge \max\{\pi(G), |V(G)|\}$ propagates unconditionally to $(G \boxprod K_2, 2M)$ because removing pairs from vertices preserves their pebble parity.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:compression} establishes the Intra-Clique Move Elimination Lemma, the upward even-to-odd boost on $I \setminus \{r\}$, and our two structural lower bounds (Lemmas~\ref{lem:unit-deg} and~\ref{lem:disjoint-nbhd}). Section~\ref{sec:tpebbling} proves Theorem~\ref{thm:tpebbling} via causal binary-tree extraction and establishes the exact extremal and frontier properties of $K_m + \{r, u\}$, $G_8$, and $G_{4,4}$. Section~\ref{sec:2pp} presents the complete proof of Theorem~\ref{thm:2pp} via conservation identities and parity-absorption routing. Section~\ref{sec:graham} proves Lemma~\ref{lem:cube-lift} and Theorem~\ref{thm:graham}. Section~\ref{sec:computational} summarizes independent exhaustive computational checks across all $164$ connected split graphs on $n \le 7$ vertices and closes with open problems.
+
+\section{Structural Compression and Lower-Bound Lemmas}\label{sec:compression}
+
+Throughout, $G = (V, E)$ denotes a connected split graph on $n = |V|$ vertices with split partition $V = C \sqcup I$, where $C$ is a clique and $I$ is an independent set. Whenever $G$ is non-complete ($G \not\cong K_n$), we choose $C$ to be a \emph{maximal} clique; then $k := |C| \ge 2$, $I \ne \emptyset$, and every $u \in I$ satisfies $1 \le |N(u)| \le k - 1$ (since $G$ is connected and $C \cup \{u\}$ is not a clique). When $r \in I$, we partition $C$ into
+\[
+  C_1 := N(r) \subseteq C \qquad \text{and} \qquad C_0 := C \setminus C_1,
+\]
+so $C_1 \ne \emptyset$, and we partition $I \setminus \{r\}$ according to distance to $r$:
+\[
+  I_2 := \{w \in I \setminus \{r\} : N(w) \cap C_1 \ne \emptyset\}, \qquad I_3 := \{u \in I \setminus \{r\} : N(u) \subseteq C_0\}.
+\]
+Clearly $\dist(w, r) = 2$ for $w \in I_2$ and $\dist(u, r) = 3$ for $u \in I_3$.
+
+\subsection{Intra-Clique Move Elimination}
+
+A cornerstone of our analysis is that minimum-length pebbling sequences on split graphs admit a rigid layered DAG compression.
+
+\begin{lemma}[Intra-Clique Move Elimination Lemma]\label{lem:elim}
+Let $G = (C \sqcup I, E)$ be a connected split graph, let $r \in V(G)$, let $t \ge 1$, and let $\sigma = (m_1, \dots, m_\ell)$ be a minimum-length valid pebbling sequence from a configuration $D$ that places at least $t$ pebbles on $r$. Then:
+\begin{enumerate}
+  \item[\textup{(0)}] No move of $\sigma$ leaves $r$.
+  \item[\textup{(1)}] No move of $\sigma$ enters $I \setminus \{r\}$.
+  \item[\textup{(2)}] If $r \in C$, no move of $\sigma$ has both endpoints in $C \setminus \{r\}$; if $r \in I$, no move of $\sigma$ goes from $C_1$ to $C$.
+  \item[\textup{(3)}] If $r \in I$, no move of $\sigma$ has both endpoints in $C_0$.
+\end{enumerate}
+Consequently, $\sigma$ uses only edges of a layered directed acyclic graph $\vec{H}(G, r)$ whose directed paths have length at most $2$ when $r \in C$ (with layers $I \setminus \{r\} \to C \setminus \{r\} \to r$, plus direct edges $I \cap N(r) \to r$) and length at most $3$ when $r \in I$ (with layers $I_3 \cup I_2 \to C_0 \to C_1 \to r$, plus direct edges $I_2 \to C_1$).
+\end{lemma}
+
+\begin{proof}
+Let $D_0 := D$ and let $D_s$ denote the configuration immediately after move $m_s$ ($1 \le s \le \ell$). Notice that if $r$ and $D$ allow a valid sequence of length $\ell$ achieving $D_\ell(r) \ge t$, no proper shorter sequence achieves at least $t$ pebbles on $r$.
+
+\smallskip
+\noindent\textbf{Proof of (0).} Suppose for contradiction that some move $m_i = (r \to w)$ leaves $r$. Delete $m_i$ from the sequence. Immediately after index $i$, relative to $D_i$, vertex $r$ has a surplus of $+2$ pebbles, vertex $w$ has a deficit of $-1$ pebble, and every other vertex has zero discrepancy. We scan indices $s = i+1, \dots, \ell$ in order while maintaining the invariant that at step $s$, either all discrepancies are zero except a net surplus of at least $+1$ on $r$, or there is a single deficit vertex $x_s \ne r$ with discrepancy $-1$, vertex $r$ has surplus $+2$, and every $v \notin \{r, x_s\}$ has discrepancy $\ge 0$.
+
+At step $s > i$: if no deficit vertex remains, or if $m_s$ does not leave $x_{s-1}$, every vertex involved in $m_s$ has at least as many pebbles as before $m_s$ in $\sigma$, so $m_s$ remains legal and preserves the invariant with $x_s = x_{s-1}$. Suppose $m_s = (x_{s-1} \to y)$ leaves $x_{s-1}$. If $D_{s-1}(x_{s-1}) \ge 3$, then with discrepancy $-1$ vertex $x_{s-1}$ still holds at least $2$ pebbles, so $m_s$ remains legal and $x_s = x_{s-1}$. If instead $D_{s-1}(x_{s-1}) = 2$, we delete $m_s$; then $x_{s-1}$ ends step $s$ with discrepancy $-1 + 2 = +1 \ge 0$, while $y$ suffers $-1$. If $y = r$, the $+2$ surplus at $r$ absorbs $-1$ to leave $+1$ surplus at $r$ with zero remaining deficit; if $y \ne r$, we set $x_s = y$ and continue. At the end of the scan, the resulting sequence has length at most $\ell - 1$, remains valid at every step, and ends with at least $D_\ell(r) + 1 \ge t + 1$ pebbles on $r$, contradicting the minimality of $\ell$.
+
+\smallskip
+\noindent\textbf{Proof of (1).} Suppose some move enters $I \setminus \{r\}$, and let $m_i = (c \to u)$ be the \emph{last} move in $\sigma$ with $u \in I \setminus \{r\}$. Since $I$ is independent, $c \in C$. After step $i$, no move enters $u$.
+\begin{itemize}
+  \item If no move after $m_i$ leaves $u$, deleting $m_i$ leaves $u$ with $D_{i-1}(u) \ge 0$ pebbles for all $s \ge i$ and gives $c$ two extra pebbles from step $i$ onward, yielding a valid sequence of length $\ell - 1$ with at least $t$ pebbles on $r$, a contradiction.
+  \item Otherwise, let $m_j = (u \to c')$ ($j > i$) be the \emph{first} move after $m_i$ leaving $u$; necessarily $c' \in C$. For all $i \le s < j$, no move touches $u$, so $D_s(u) = D_i(u) = D_{i-1}(u) + 1 \ge 1$, and $D_{j-1}(u) \ge 2$ implies $D_{i-1}(u) \ge 1$.
+  If $c' = c$, delete both $m_i$ and $m_j$: then $u$ holds $D_{i-1}(u) \ge 1$ on $[i, j-1]$ and $D_s(u) + 1$ for $s \ge j$, while $c$ gains $+2$ on $[i, j-1]$ and $+1$ for $s \ge j$, giving a valid sequence of length $\ell - 2$.
+  If $c' \ne c$, then $cc' \in E$ because $C$ is a clique. Replace $m_i = (c \to u)$ by $m_i' = (c \to c')$ and delete $m_j$. At every step $s$, $c$ has the exact pebble count $D_s(c)$; $u$ holds $D_{i-1}(u) \ge 1$ on $[i, j-1]$ and $D_s(u) + 1$ for $s \ge j$; and $c'$ gains $+1$ on $[i, j-1]$ and matches $D_s(c')$ for $s \ge j$. All other vertices (including $r \ne u$) are unchanged, giving a valid sequence of length $\ell - 1$, contradiction.
+\end{itemize}
+
+\smallskip
+\noindent\textbf{Proof of (2).} First assume $r \in C$, and suppose some move has both endpoints in $C \setminus \{r\}$. Let $m_i = (c \to c')$ be the \emph{last} such move. Then $D_i(c') = D_{i-1}(c') + 1 \ge 1$, and if any move leaves $c'$ after $m_i$, let $m_j = (c' \to z)$ ($j > i$) be the first such move. By~(0), $c' \ne r$; by~(1), $z \notin I \setminus \{r\}$; and by the choice of $m_i$ as the last move inside $C \setminus \{r\}$, we cannot have $z \in C \setminus \{r\}$. Hence $z = r$, i.e., $m_j = (c' \to r)$. Replacing $m_i$ by $m_i' = (c \to r)$ (valid since $c, r \in C$) and deleting $m_j$ keeps $c$ identical, keeps $c'$ at $D_s(c') - 1 \ge D_i(c') - 1 \ge 0$ on $[i, j-1]$ (as no move leaves $c'$ in $(i, j)$) and $D_s(c') + 1$ for $s \ge j$, and gives $r$ a $+1$ surplus on $[i, j-1]$ and exact count $D_s(r)$ for $s \ge j$. If no move leaves $c'$ after $m_i$, deleting $m_i$ suffices. Either case yields a shorter valid sequence, contradiction.
+
+Next assume $r \in I$, and suppose some move $m_i = (c_1 \to c')$ has $c_1 \in C_1$ and $c' \in C$. If no move leaves $c'$ after $m_i$, deleting $m_i$ contradicts minimality. Otherwise let $m_j = (c' \to z)$ ($j > i$) be the first move after $m_i$ leaving $c'$. For $i \le s < j$, no move leaves $c'$, so $D_s(c') \ge D_i(c') \ge 1$. By~(1), $z \in C \cup \{r\}$. If $z = r$, replace $m_i$ by $(c_1 \to r)$ (valid since $c_1 \in C_1 = N(r)$) and delete $m_j$. If $z = c_1$, delete both $m_i$ and $m_j$. If $z \in C \setminus \{c_1\}$, replace $m_i$ by $(c_1 \to z)$ (valid since $C$ is a clique) and delete $m_j$. In all three cases, pebble counts remain nonnegative everywhere and $r$ ends with at least $D_\ell(r) \ge t$ pebbles in fewer than $\ell$ moves, contradiction.
+
+\smallskip
+\noindent\textbf{Proof of (3).} Assume $r \in I$, and suppose some move $m_i = (c_0 \to c_0')$ has $c_0, c_0' \in C_0$. Since $c_0' \notin N(r)$ and no move enters $I \setminus \{r\}$ by~(1), the first move $m_j = (c_0' \to z)$ leaving $c_0'$ after $m_i$ (which must exist, else deleting $m_i$ shortens $\sigma$) satisfies $z \in C$. Deleting $m_i$ and $m_j$ if $z = c_0$, or replacing $m_i$ by $(c_0 \to z)$ and deleting $m_j$ if $z \ne c_0$, again produces a valid shorter sequence, contradiction.
+
+Finally, checking the surviving edge directions in~(0)--(3) confirms that $\vec{H}(G, r)$ is acyclic with maximum directed path length at most $2$ for $r \in C$ and at most $3$ for $r \in I$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig1_dag_compression.pdf}
+  \caption{Layered DAG compression from the Intra-Clique Move Elimination Lemma (Lemma~\ref{lem:elim}). (a) For $r \in C$, optimal sequences compress to depth $\le 2$ ($I \to C \setminus \{r\} \to r$ and $I_1 \to r$). (b) For $r \in I$, optimal sequences compress to depth $\le 3$ ($(I_2 \cup I_3) \to C_0 \to C_1 \to r$ and $I_2 \to C_1$); all intra-clique moves inside $C_0$ or $C_1$ and reverse moves $C_1 \to C_0$ or $C \to I \setminus \{r\}$ are eliminated.}
+  \label{fig:dag}
+\end{figure}
+
+Figure~\ref{fig:dag} illustrates the compressed DAGs $\vec{H}(G, r)$ for both target locations. Lemma~\ref{lem:elim} immediately implies a parity normalization on the independent set $I \setminus \{r\}$.
+
+\begin{lemma}[Upward Even-to-Odd Boost on $I \setminus \{r\}$]\label{lem:odd-boost}
+Let $G = (C \sqcup I, E)$ be a split graph with target $r \in V(G)$, and let $D$ be a configuration on $V(G)$. Suppose $u \in I \setminus \{r\}$ satisfies $D(u) = 2m \ge 2$, and define $D'$ by setting $D'(u) := 2m + 1$ and $D'(v) := D(v)$ for all $v \ne u$. Then for every $t \ge 1$, $D'$ is $t$-solvable for $r$ if and only if $D$ is $t$-solvable for $r$.
+\end{lemma}
+
+\begin{proof}
+Since $D \le D'$ pointwise, $t$-solvability of $D$ implies $t$-solvability of $D'$. Conversely, suppose $D'$ is $t$-solvable for $r$, and choose a minimum-length valid sequence $\sigma'$ from $D'$ delivering at least $t$ pebbles to $r$. By Lemma~\ref{lem:elim}(1), no move of $\sigma'$ enters $u$. Consequently, $\sigma'$ executes at most $\lfloor D'(u)/2 \rfloor = \lfloor (2m+1)/2 \rfloor = m = \lfloor D(u)/2 \rfloor$ moves out of $u$, consuming at most $2m$ pebbles from $u$. Because $D(v) = D'(v)$ for all $v \ne u$, the exact same sequence $\sigma'$ is valid from $D$ and delivers the same number of pebbles to $r$.
+\end{proof}
+
+\subsection{Lower-Bound Configurations}
+
+We next record two elementary lower-bound constructions for $\pi(G)$ that interact directly with our conservation bounds in Section~\ref{sec:2pp}.
+
+\begin{lemma}[Unit-Degree Lower Bound]\label{lem:unit-deg}
+Let $G = (C \sqcup I, E)$ be a non-complete connected split graph with maximal clique $C$ of size $k \ge 2$. If there exists a vertex $w \in I$ with $\deg(w) = 1$, then $\pi(G) \ge n + 1$.
+\end{lemma}
+
+\begin{proof}
+Let $N(w) = \{c\} \subseteq C$. Since $k \ge 2$, there exists $r \in C \setminus \{c\}$. Place $3$ pebbles on $w$, $0$ pebbles on $c$ and $r$, and $1$ pebble on each of the $n - 3$ vertices in $V \setminus \{w, c, r\}$, for a total of $n$ pebbles. By Lemma~\ref{lem:elim}, any valid sequence reaching $r$ cannot enter $I \setminus \{r\}$ and cannot use edges inside $C \setminus \{r\}$. Every vertex in $I \setminus \{r, w\}$ holds $1$ pebble and never moves, $w$ can move at most $\lfloor 3/2 \rfloor = 1$ pebble to $c$, and every vertex in $C \setminus \{c, r\}$ holds $1$ pebble and receives $0$ pebbles. Thus $c$ ends with at most $1$ pebble, so $r$ cannot be reached.
+\end{proof}
+
+\begin{lemma}[Disjoint-Neighborhood Lower Bound]\label{lem:disjoint-nbhd}
+Let $G = (C \sqcup I, E)$ be a split graph, let $r \in I$ with $C_1 = N(r) \subseteq C$, and suppose $u \in I_3$ (so $N(u) \subseteq C_0 = C \setminus C_1$). Then
+\[
+  \pi(G) \ge n + 6 - |N(u)| - |C_1|.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $N_u := N(u) \subseteq C_0$. Since $\{r\}$, $\{u\}$, $N_u$, and $C_1$ are pairwise disjoint, their union has size $2 + |N_u| + |C_1|$. Define a configuration $D$ by placing $7$ pebbles on $u$, $0$ pebbles on every vertex in $\{r\} \cup N_u \cup C_1$, and $1$ pebble on every remaining vertex in $V \setminus (\{r, u\} \cup N_u \cup C_1)$, so
+\[
+  p(D) = 7 + \bigl(n - 2 - |N_u| - |C_1|\bigr) = n + 5 - |N_u| - |C_1|.
+\]
+Suppose $D$ could deliver $1$ pebble to $r$, and take a minimum-length sequence $\sigma$ doing so. By Lemma~\ref{lem:elim}, no move enters $I \setminus \{r\}$ and no move goes inside $C_0$ or $C_1$. Every vertex in $I \setminus \{r, u\}$ has $1$ pebble and cannot move, and every vertex in $C_0 \setminus N_u$ starts with $1$ pebble and receives $0$ pebbles, so $C_0 \setminus N_u$ sends $0$ pebbles to $C_1$. Vertex $u$ executes at most $\lfloor 7/2 \rfloor = 3$ moves into $N_u$; because no move occurs within $C_0$, if $u$ sends $a_c$ pebbles to $c \in N_u$ ($\sum_{c \in N_u} a_c \le 3$), then $N_u$ sends at most $\sum_{c \in N_u} \lfloor a_c/2 \rfloor \le \lfloor 3/2 \rfloor = 1$ pebble into $C_1$. As $C_1$ starts with $0$ pebbles and receives at most $1$ pebble in total, no vertex in $C_1$ ever holds $2$ pebbles, so $r$ cannot be reached.
+\end{proof}
+
+\section{Sharp \texorpdfstring{$t$}{t}-Pebbling Bounds and the \texorpdfstring{$2t$}{2t}-Pebbling Frontier}\label{sec:tpebbling}
+
+To convert the bounded-depth DAG compression of Lemma~\ref{lem:elim} into an inductive bound on $\pi_t(G)$, we extract a bounded-weight causal sub-configuration for each delivered pebble.
+
+\begin{lemma}[Causal Sub-Configuration Extraction]\label{lem:causal}
+Let $\vec{H} = (V, \vec{E})$ be a directed acyclic graph with target $r \in V$ such that every directed path in $\vec{H}$ ending at $r$ has length at most $L$. If a pebbling sequence $\sigma = (m_1, \dots, m_\ell)$ on $\vec{H}$ from configuration $D$ places at least $1$ pebble on $r$, then there exists a sub-configuration $D_{\textup{used}} \le D$ (pointwise) with $p(D_{\textup{used}}) \le 2^L$ that alone moves $1$ pebble to $r$.
+\end{lemma}
+
+\begin{proof}
+Treat the initial $p(D)$ pebbles as distinct physical tokens on their starting vertices. Whenever move $m_s = (x \to y)$ executes, it consumes two distinct tokens currently at $x$ and creates one new token at $y$ whose two children in an ancestry tree are the two consumed tokens. At termination, choose one token located at $r$ and let $T$ be its causal binary ancestry tree.
+
+Because $\vec{H}$ is a DAG and time $s$ strictly increases along moves toward the root of $T$, every token produced by a move $m_s$ can appear at most once in $T$, and every root-to-leaf path in $T$ traces a directed path in $\vec{H}$ ending at $r$ in reverse. Hence $T$ is a binary tree of depth at most $L$ whose leaves are pairwise distinct initial tokens of $D$. Since a binary tree of depth at most $L$ has at most $2^L$ leaves, letting $D_{\textup{used}}(v)$ count the leaves of $T$ starting at $v \in V$ gives $D_{\textup{used}} \le D$ with $p(D_{\textup{used}}) \le 2^L$. Executing the moves corresponding to the internal nodes of $T$ in their exact chronological order from $\sigma$ consumes only the leaves of $T$ and places the root token on $r$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tpebbling}]
+Let $d := \diam(G) \in \{0, 1, 2, 3\}$. We first prove the upper bound $\pi_t(G) \le \pi(G) + 2^d(t - 1)$ for all $t \ge 1$ by analyzing each diameter:
+
+\begin{itemize}
+  \item \emph{Case $d = 0$.} Here $G \cong K_1$, so $\pi_t(K_1) = t = 1 + 2^0(t-1)$.
+  \item \emph{Case $d = 1$.} Here $G \cong K_n$ ($n \ge 2$), with $\pi(K_n) = n$. We verify $\pi_t(K_n) = n + 2t - 2 = \pi(K_n) + 2^1(t-1)$ directly. For the upper bound, let $p(D) = n + 2t - 2$ and fix $r \in V$. Set $s := D(r)$; if $s \ge t$ we are done, so assume $0 \le s \le t - 1$. The $n - 1$ vertices in $V \setminus \{r\}$ hold $n + 2t - 2 - s$ pebbles, of which at most $n - 1$ are odd remainders, so they deliver $\sum_{v \ne r} \lfloor D(v)/2 \rfloor \ge \lceil (n + 2t - 2 - s - (n - 1))/2 \rceil = \lceil t - (s+1)/2 \rceil = t - \lfloor (s+1)/2 \rfloor$ pebbles directly to $r$. Since $s - \lfloor (s+1)/2 \rfloor = \lfloor s/2 \rfloor \ge 0$, $r$ receives at least $s + t - \lfloor (s+1)/2 \rfloor \ge t$ pebbles.
+  \item \emph{Case $d = 2$.} By Herscovici, Hester, and Hurlbert~\cite[Theorem~2.7]{HerscoviciHesterHurlbert2013}, every connected graph of diameter $2$ satisfies $\pi_t(G) \le \pi(G) + 4(t - 1) = \pi(G) + 2^2(t - 1)$. (Note that direct application of Lemma~\ref{lem:causal} in diameter~$2$ would yield $8(t-1)$ when $r \in I$ and $C_0 \ne \emptyset$, because $\vec{H}(G, r)$ still has paths of length~$3$.)
+  \item \emph{Case $d = 3$.} We induct on $t \ge 1$. The base case $t = 1$ holds identically. For $t \ge 2$, let $p(D) = \pi(G) + 8(t - 1)$ and fix $r \in V$. Since $p(D) \ge \pi(G)$, there exists a minimum-length sequence $\sigma$ from $D$ placing at least $1$ pebble on $r$. By Lemma~\ref{lem:elim}, $\sigma$ runs on the DAG $\vec{H}(G, r)$ of maximum directed path length $L \le 3$. By Lemma~\ref{lem:causal}, there exists $D_{\textup{used}} \le D$ with $p(D_{\textup{used}}) \le 2^3 = 8$ that moves $1$ pebble to $r$. The residual configuration $D' := D - D_{\textup{used}}$ satisfies $p(D') \ge \pi(G) + 8(t - 1) - 8 = \pi(G) + 8(t - 2)$, so by the induction hypothesis $D'$ moves $t - 1$ pebbles to $r$. Concatenating the two sequences places $t$ pebbles on $r$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Sharpness across all diameters $d \in \{0, 1, 2, 3\}$.}
+For $d = 0$, $K_1$ attains $t = 1 + 2^0(t-1)$. For $d = 1$ ($n \ge 2$), placing $2t - 1$ pebbles on one vertex $u \ne r$, $1$ pebble on each of the $n - 2$ vertices in $V \setminus \{r, u\}$, and $0$ on $r$ gives $n + 2t - 3$ pebbles incapable of delivering $t$ pebbles to $r$, so $\pi_t(K_n) = n + 2t - 2$.
+
+For $d = 2$, let $m \ge 2$ and let $G = K_m + \{u\}$ consist of a clique $C = \{c_1, \dots, c_m\}$ and one pendant vertex $u$ adjacent only to $c_1$, so $n = m + 1$ and $\diam(G) = 2$. By Lemma~\ref{lem:unit-deg} (for $m \ge 2$, noting $K_2 + \{u\} \cong P_3$), $\pi(G) \ge n + 1 = m + 2$, and since every connected diameter-$2$ graph has $\pi(G) \le n + 1$~\cite{ClarkeHochbergHurlbert1997}, we have $\pi(G) = m + 2$. Placing $4t - 1$ pebbles on $u$, $1$ pebble on each of $c_2, \dots, c_{m-1}$ (empty if $m=2$), and $0$ on $c_1, c_m$ yields $m + 4t - 3 = \pi(G) + 4(t-1) - 1$ pebbles; by Lemma~\ref{lem:elim} for target $r = c_m$, $u$ sends at most $\lfloor (4t-1)/2 \rfloor = 2t - 1$ to $c_1$, which sends at most $t - 1$ to $c_m$, while $c_2, \dots, c_{m-1}$ cannot move. Thus $\pi_t(G) = \pi(G) + 4(t - 1)$ for all $m \ge 2, t \ge 1$.
+
+For $d = 3$ with $\delta(G) = 1$, let $m \ge 2$ and let $G = K_m + \{r, u\}$ consist of a clique $C = \{c_0, c_1, \dots, c_{m-1}\}$ together with pendant leaves $u$ adjacent to $c_0$ and $r$ adjacent to $c_1$, so $n = m + 2 \ge 4$. By Lemma~\ref{lem:disjoint-nbhd} with $|N(u)| = |C_1| = 1$, $\pi(G) \ge n + 6 - 1 - 1 = n + 4$. Conversely, we show every configuration $D$ of $m + 6 = n + 4$ pebbles reaches every target. For any target $c \in C$, if $D(c) = 0$ and $D(c') \le 1$ for all $c' \in C \setminus \{c\}$, then $D(u) + D(r) \ge (m + 6) - (m - 1) = 7$, so $\max\{D(u), D(r)\} \ge 4$; hence either $u$ sends $\ge 2$ pebbles to $c_0$ or $r$ sends $\ge 2$ pebbles to $c_1$, delivering at least $1$ pebble to $c$ (directly if $c \in \{c_0, c_1\}$, or in one clique step otherwise). By symmetry between $r$ and $u$, it remains to consider target $r$, assuming $D(r) = 0$ and $D(c_1) \le 1$. If $D(c_1) = 1$, $u$ and $C_0 = C \setminus \{c_1\}$ hold $m + 5$ pebbles on $m$ vertices; if $D(u) \le 1$, $D(C_0) \ge m + 4$ on $m - 1$ vertices so some $c \in C_0$ has $\ge 2$ and reaches $c_1$ (giving $2$ at $c_1 \to 1$ at $r$), while if $D(u) \ge 2$, $u$ sends $\ge 1$ to $c_0$, so $C_0$ receives $\ge m + 5 - \lceil D(u)/2 \rceil \ge m$ pebbles (when $D(u) \le 10$, whereas $D(u) \ge 11$ sends $\ge 5$ to $c_0$), reaching $c_1$. If $D(c_1) = 0$, $u$ and $C_0$ hold $m + 6$ pebbles; $C_0$ receives $D(C_0) + \lfloor D(u)/2 \rfloor = m + 6 - \lceil D(u)/2 \rceil$ pebbles, which fails to send $2$ pebbles to $c_1$ only if at most $m + 1$ pebbles reside on $C_0$, forcing $\lceil D(u)/2 \rceil \ge 5$, i.e., $D(u) \ge 9$; but then $u$ sends $\ge 4$ pebbles directly to $c_0$, which sends $\ge 2$ to $c_1$ and $1$ to $r$. Thus $\pi(K_m + \{r, u\}) = n + 4$.
+Now for any $t \ge 1$, place $8t - 1$ pebbles on $u$, $1$ pebble on each of $c_2, \dots, c_{m-1}$ ($n - 4$ vertices), and $0$ on $c_0, c_1, r$, giving $n + 8t - 5$ pebbles. By Lemma~\ref{lem:elim}, $u$ sends at most $4t - 1$ to $c_0$, which sends at most $2t - 1$ to $c_1$, which sends at most $t - 1$ to $r$, while $c_2, \dots, c_{m-1}$ cannot move. Hence $\pi_t(K_m + \{r, u\}) = n + 8t - 4 = \pi(G) + 8(t - 1)$ for every $m \ge 2$ and $t \ge 1$.
+
+For $d = 3$ with $\delta(G) = 3$ (Class~$0$), consider the family $G_{a, b}$ ($a, b \ge 3$) consisting of a clique $C = C_0 \sqcup C_1$ with $|C_0| = a, |C_1| = b$ and two independent vertices $u, r$ with $N(u) = C_0$ and $N(r) = C_1$, so $n = a + b + 2$ and $\delta(G_{a,b}) = \min\{a, b\} \ge 3$. By~\cite[Theorem~3.1]{AlconGutierrezHurlbert2014}, $G_{a,b}$ is Class~$0$ ($\pi(G_{a,b}) = a + b + 2$). In particular, $G_8 := G_{3,3}$ has $\pi(G_8) = 8$. Since $\dist(u, r) = 3$, placing $8t - 1$ pebbles on $u$ fails to deliver $t$ pebbles to $r$, so $\pi_t(G_8) \ge 8t$; combined with~\eqref{eq:tpebbling}, $\pi_t(G_8) = 8t = \pi(G_8) + 8(t-1)$ for all $t \ge 1$.
+
+\medskip
+\noindent\textbf{The $2t$-pebbling frontier on $G_{4,4}$.}
+Consider $G_{4,4}$ ($n = 10$, $\delta = 4$, $\diam = 3$), which is Class~$0$ so $\pi_1(G_{4,4}) = 10$. Putting $8t - 1$ pebbles on $u$ yields $\pi_t(G_{4,4}) \ge 8t$ for all $t \ge 1$. We prove that $\pi_2(G_{4,4}) = 16 < 18 = \pi_1(G_{4,4}) + 8$. Let $p(D) = 16$.
+\begin{enumerate}
+  \item If the target is $c^* \in C_1$ (and symmetrically $C_0$), assume $D(c^*) \le 1$; if $D(c^*) = 1$, removing $1$ pebble at $c^*$ leaves $15 \ge 10 = \pi_1(G_{4,4})$ pebbles, which delivers a second pebble to $c^*$. So assume $D(c^*) = 0$ and $D(c) \le 1$ on $C \setminus \{c^*\}$. Let $k_u = \lfloor D(u)/2 \rfloor$ and $k_r = \lfloor D(r)/2 \rfloor$; then $C_0$ ($4$ vertices) receives $k_u$ generic pebbles from $u$ and sends $s_0 = g(C_0) + \min(k_u, o(C_0)) + \lfloor \max(0, k_u - o(C_0))/2 \rfloor$ pebbles to $c^*$, while $C_1' := C_1 \setminus \{c^*\}$ ($3$ vertices) sends $s_1' = g(C_1') + \min(k_r, o(C_1')) + \lfloor \max(0, k_r - o(C_1'))/2 \rfloor$. Suppose for contradiction that $s_0 + s_1' \le 1$. Then $D(C_0) + k_u \le 5$ (and $s_0 = 0 \implies D(C_0) + k_u \le 4$) and $D(C_1') + k_r \le 4$ (and $s_1' = 0 \implies D(C_1') + k_r \le 3$). Moreover, since $D(C_0) \le 4$, $s_0 = 0$ forces $D(u) \le 3$ (if $k_u \ge 2$, $C_0$ receives $\ge 2$ and sends $\ge 1$) and $s_0 \le 1$ forces $D(u) \le 11$ (if $D(u) \ge 12$, $k_u \ge 6$ sends $\ge 2$ even on empty $C_0$); similarly $s_1' = 0 \implies D(r) \le 3$ and $s_1' \le 1 \implies D(r) \le 9$ (as $|C_1'| = 3$, $k_r \ge 5 \implies s_1' \ge 2$). Now if $s_0 = 1, s_1' = 0$, then $D(r) \le 3$ and $D(C_1') \le 3$, so $D(u) + D(C_0) \ge 10$; since $D(C_0) \le 4$, $D(u) \ge 6$ ($k_u \ge 3$), and $s_0 = 1$ requires $D(C_0) + k_u \le 5$, leaving $10 \le D(u) + D(C_0) \le 5 + \lceil D(u)/2 \rceil \implies D(u) \in \{10, 11\}$ and $D(C_0) = 0$ (as $k_u = 5$ on $D(C_0) \ge 1$ sends $\ge 2$ via an odd vertex of $C_0$), so $D(C_1') + D(r) \in \{5, 6\}$ with $D(C_1') \le 3, D(r) \le 3$, forcing $D(r) \ge 2$ ($k_r \ge 1$) and $D(C_1') \ge 2$ (hence $o(C_1') \ge 2$ and $s_1' \ge 1$), a contradiction. The symmetric case $s_0 = 0, s_1' = 1$ has $D(u) \le 3, D(C_0) \le 4 \implies D(r) + D(C_1') \ge 9$, so $k_r \ge 3$ and $D(C_1') + k_r \le 4 \implies D(r) \in \{8, 9\}$ and $D(C_1') = 0$, leaving $D(u) + D(C_0) \in \{7, 8\}$ with $D(u) \le 3, D(C_0) \le 4$, which is impossible. Finally $s_0 = s_1' = 0 \implies D(u) + D(C_0) + D(r) + D(C_1') \le 3 + 4 + 3 + 3 = 13 < 16$, again impossible.
+  \item If the target is $r \in I$ (and symmetrically $u \in I$), assume $D(r) = 0$ (since $D(r) \ge 1$ leaves $15 \ge 10 = \pi_1(G_{4,4})$ for a second pebble) and $D(c) \le 1$ on $C_1$ (since $D(c) \ge 2$ gives $1$ on $r$ and leaves $14 \ge 10$ elsewhere). Let $s_1 := D(C_1) \in \{0, 1, 2, 3, 4\}$, write $D(u) = 2k_u + \epsilon$ ($\epsilon \in \{0, 1\}$), and let $o_0 := |\{c \in C_0 : D(c) \text{ odd}\}| \le 4$. Note that $k_0 = \frac{D(C_0) - o_0}{2} + \min(k_u, o_0) + \lfloor \max(0, k_u - o_0)/2 \rfloor$ pebbles arrive in $C_1$, which suffices to deliver $2$ pebbles to $r$ whenever $k_0 \ge \max(2, 4 - s_1)$.
+  If $k_u < o_0$, then $k_u \le 3$ and $k_0 = \frac{16 - s_1 - \epsilon - o_0}{2} \ge \lceil (11 - s_1)/2 \rceil \ge \max(2, 4 - s_1)$ for every $s_1 \in \{0,1,2,3,4\}$.
+  If $k_u \ge o_0$, then $k_0 = \lfloor (D(C_0) + k_u)/2 \rfloor = \lfloor (16 - s_1 - k_u - \epsilon)/2 \rfloor$. Since $2k_u + \epsilon + s_1 \le 16$, we have $k_u + \epsilon \le 8$ for $s_1 \in \{0, 1\}$ (giving $k_0 \ge 4$ when $s_1 = 0$ and $k_0 \ge 3$ when $s_1 = 1$), $k_u + \epsilon \le 7$ for $s_1 \in \{2, 3\}$, and $k_u + \epsilon \le 6$ for $s_1 = 4$ (giving $k_0 \ge 3 \ge 2$ in all cases with $s_1 \ge 2$).
+\end{enumerate}
+Hence $\pi_2(G_{4,4}) = 16$. Now by induction on $t \ge 2$ using Lemmas~\ref{lem:elim} and~\ref{lem:causal} (extracting $D_{\textup{used}}$ of size $\le 8$ from $8t$ pebbles leaves at least $8(t-1)$ pebbles, since $8t \ge 10 = \pi_1(G_{4,4})$), $\pi_t(G_{4,4}) \le 8t$, so $\pi_t(G_{4,4}) = 8t < \pi_1(G_{4,4}) + 8(t - 1)$ for all $t \ge 2$ (see Figure~\ref{fig:extremal}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig2_extremal_and_frontier.pdf}
+  \caption{Diameter-$3$ extremal split graphs and the $2t$-pebbling frontier. (a) Non-Class-$0$ ($\delta=1$) family $K_m + \{r, u\}$ attaining $\pi_t = n + 8t - 4$, versus Class-$0$ ($\delta=a \ge 3$) family $G_{a,a}$. (b) Exact $t$-pebbling numbers for $K_5 + \{r, u\}$ ($n=7$), $G_8 = G_{3,3}$ ($n=8$, saturating $8t = \pi_1 + 8(t-1)$), and $G_{4,4}$ ($n=10$, where $\pi_1 = 10$ jumps sub-maximally to $\pi_t = 8t$ for all $t \ge 2$).}
+  \label{fig:extremal}
+\end{figure}
+
+\section{The Full 2-Pebbling Property for Split Graphs}\label{sec:2pp}
+
+In this section we prove Theorem~\ref{thm:2pp}. Note first that if $G \cong K_n$ ($n \ge 1$), then $\pi(K_n) = n$ and \twoPP\ holds directly: for $n = 1$, $p(D) + q(D) > 2$ implies $p(D) \ge 2$; for $n \ge 2$, suppose $p(D) + q(D) > 2n$ and $r \in V$. If $D(r) \ge 2$ we are done; if $D(r) = 1$, $q(D) \le n$ gives $p(D) - 1 \ge 2n - q(D) \ge n = \pi(K_n)$, yielding a second pebble at $r$; and if $D(r) = 0$, then $q(D) \le n - 1$ forces $p(D) \ge 2n + 1 - (n - 1) = n + 2$, so $\sum_{v \ne r} \lfloor D(v)/2 \rfloor \ge (p(D) - q(D))/2 \ge ((n + 2) - (n - 1))/2 = 3/2$, delivering at least $2$ pebbles to $r$.
+
+Assume henceforth that $G = (C \sqcup I, E)$ is a non-complete connected split graph on $n \ge 3$ vertices with maximal clique $C$ of size $k \ge 2$, and suppose for contradiction that there exist a target $r \in V$ and a configuration $D$ with
+\begin{equation}\label{eq:ce-thresh}
+  p(D) + q(D) \ge 2\pi(G) + 1
+\end{equation}
+that is \emph{not} $2$-solvable for $r$.
+
+We first apply standard structural reductions to $D$:
+\begin{enumerate}
+  \item \emph{$D(r) = 0$.} Certainly $D(r) \le 1$. If $D(r) = 1$, since $p(D) \ge q(D)$,~\eqref{eq:ce-thresh} gives $2p(D) \ge 2\pi(G) + 1$, so $p(D) \ge \pi(G) + 1$. Removing the single pebble at $r$ leaves $p(D) - 1 \ge \pi(G)$ pebbles, which delivers a second pebble to $r$, contradiction. Hence $D(r) = 0$.
+  \item \emph{$D(v) \in \{0, 1\}$ for all $v \in N(r)$.} Since $D(r) = 0$, every occupied vertex lies in $V \setminus \{r\}$, so $q(D) \le n - 1 \le \pi(G) - 1$. By~\eqref{eq:ce-thresh},
+  \[
+    p(D) \ge 2\pi(G) + 1 - q(D) \ge 2\pi(G) + 1 - (\pi(G) - 1) = \pi(G) + 2.
+  \]
+  If some $v \in N(r)$ held $D(v) \ge 2$, moving $(v \to r)$ would place $1$ pebble at $r$ while leaving $p(D) - 2 \ge \pi(G)$ pebbles on $V \setminus \{r\}$, delivering a second pebble to $r$, contradiction.
+  \item \emph{Odd values on $I \setminus \{r\}$.} Applying Lemma~\ref{lem:odd-boost} repeatedly to every $u \in I \setminus \{r\}$ with $D(u) \ge 2$ even increases $p(D)$ without decreasing $q(D)$ (so~\eqref{eq:ce-thresh} persists) while keeping $D$ not $2$-solvable for $r$. Thus we may assume that for every $u \in I \setminus \{r\}$, either $D(u) \in \{0, 1\}$ or $D(u) \ge 3$ is odd.
+\end{enumerate}
+
+We split the remainder of the proof into Case~A ($r \in C$) and Case~B ($r \in I$).
+
+\subsection{Case A: \texorpdfstring{$r \in C$}{r in C}}
+
+Let $A_1 := C \setminus \{r\} \subseteq N(r)$ ($|A_1| = k - 1 \ge 1$), $I_1 := I \cap N(r)$, and $A_2 := I \setminus N(r)$. Because $A_1 \cup I_1 \subseteq N(r)$, every $v \in A_1 \cup I_1$ satisfies $D(v) \in \{0, 1\}$. Partition $A_1 = A_1^1 \sqcup A_1^0$ where $A_1^1 := \{c \in A_1 : D(c) = 1\}$ and $A_1^0 := \{c \in A_1 : D(c) = 0\}$. Note that $N(w) \subseteq A_1$ for every $w \in A_2$.
+
+\begin{claim}\label{clm:caseA-cap}
+For every $w \in A_2$, $D(w) \le 3$.
+\end{claim}
+
+\begin{proof}
+Suppose some $w \in A_2$ has $D(w) \ge 5$; since $D(w)$ is odd, $D(w) = 2j + 1$ with $j \ge 2$. Pick $c \in N(w) \subseteq A_1$. If $j \ge 4$ ($D(w) \ge 9$), $w$ sends $4$ pebbles to $c$, which sends $2$ pebbles to $r$, contradiction. Thus $D(w) \in \{5, 7\}$.
+
+\smallskip
+\noindent\emph{Subcase $D(w) = 7$.} Then $w$ sends $3$ pebbles to any $c \in N(w)$. If any $c \in N(w)$ lies in $A_1^1$, $c$ reaches $4$ and sends $2$ to $r$, contradiction. Hence $N(w) \subseteq A_1^0$. Notice $w$ alone delivers $1$ pebble to $r$ via $c \in N(w)$. Set $S_3 := \{u \in A_2 \setminus \{w\} : D(u) = 3\}$. Every $u \in A_2 \setminus \{w\}$ must have $D(u) \le 3$ (if $D(u) \ge 5$, $u$ sends $\ge 2$ to $c' \in N(u)$; if $c' = c$ then $c$ receives $5 \to 2$ at $r$, and if $c' \ne c$ then $c$ and $c'$ each send $1$ to $r$). Moreover, for every $u \in S_3$, we must have $N(u) \subseteq A_1^0$ (if $c' \in N(u) \cap A_1^1$, then $c' \ne c$ and $u \to c' \to r$ gives a second pebble at $r$), and the sets $\{N(u) : u \in S_3\} \cup \{N(w)\}$ must be pairwise disjoint: if $u_1, u_2 \in S_3$ shared $c' \in A_1^0$, then sending $u_1, u_2 \to c'$ (or $w, u_1 \to c'$ if $c' \in N(w)$) delivers $2$ pebbles to $r$. Since all $|S_3| + 1$ sets are non-empty subsets of $A_1^0$, we have $|A_1^0| \ge |S_3| + 1$.
+Counting $p(D) + q(D)$ over $V = \{r, w\} \sqcup S_3 \sqcup (A_2 \setminus (S_3 \cup \{w\})) \sqcup I_1 \sqcup A_1^1 \sqcup A_1^0$ (where $w$ contributes $8$, $S_3$ contributes $4|S_3|$, $(A_2 \setminus (S_3 \cup \{w\})) \cup I_1 \cup A_1^1$ contributes at most $2(n - 2 - |A_1^0| - |S_3|)$, and $r, A_1^0$ contribute $0$) gives
+\[
+  p(D) + q(D) \le 8 + 4|S_3| + 2(n - 2 - |A_1^0| - |S_3|) = 2n + 4 - 2\bigl(|A_1^0| - |S_3|\bigr) \le 2n + 2.
+\]
+Since $p(D) + q(D) \ge 2\pi(G) + 1 \ge 2n + 1$, we must have $|A_1^0| = |S_3| + 1$, which forces all $|S_3| + 1$ disjoint non-empty subsets inside $A_1^0$ to be singletons; in particular $|N(w)| = 1$ ($\deg(w) = 1$). By Lemma~\ref{lem:unit-deg}, $\pi(G) \ge n + 1$, so $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+
+\smallskip
+\noindent\emph{Subcase $D(w) = 5$.} Here $w$ sends $2$ pebbles to any $c \in N(w)$, delivering $1$ pebble to $r$. By the same reasoning, every $u \in A_2 \setminus \{w\}$ satisfies $D(u) \le 3$; let $S_3 := \{u \in A_2 \setminus \{w\} : D(u) = 3\}$. No $u \in S_3$ can have a neighbor $c' \in A_1^1$ (since $w \to c$ and $u \to c'$ gives $2$ at $r$ whether $c = c'$ or $c \ne c'$), so $N(u) \subseteq A_1^0$ for all $u \in S_3$. Furthermore, no two distinct $u_1, u_2 \in S_3$ share a neighbor $c' \in A_1^0$ (since $u_1, u_2 \to c'$ together with $w \to c$ gives $4$ at $c$ if $c' = c$, or $1$ each from $c$ and $c'$ if $c' \ne c$). Thus $\{N(u) : u \in S_3\}$ are pairwise disjoint non-empty subsets of $A_1^0$, so $|A_1^0| \ge |S_3|$. Since $w$ contributes $6$ to $p(D) + q(D)$,
+\[
+  p(D) + q(D) \le 6 + 4|S_3| + 2(n - 2 - |A_1^0| - |S_3|) = 2n + 2 - 2\bigl(|A_1^0| - |S_3|\bigr).
+\]
+If $|A_1^0| \ge |S_3| + 1$, then $p(D) + q(D) \le 2n \le 2\pi(G)$, contradiction. Thus $|A_1^0| = |S_3|$ and $p(D) + q(D) \le 2n + 2$. If $|S_3| \ge 1$, every $u \in S_3$ has $|N(u)| = 1$, so Lemma~\ref{lem:unit-deg} gives $\pi(G) \ge n + 1$ and $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction. If instead $|S_3| = |A_1^0| = 0$, then $A_1 = A_1^1$; if $|N(w)| \ge 2$, choosing distinct $c_1, c_2 \in N(w) \subseteq A_1^1$ and sending $1$ pebble from $w$ to $c_1$ and $1$ to $c_2$ produces $2$ pebbles on $r$, whereas if $|N(w)| = 1$ ($\deg(w) = 1$), Lemma~\ref{lem:unit-deg} again forces $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+\end{proof}
+
+By Claim~\ref{clm:caseA-cap}, every $w \in A_2$ has $D(w) \in \{0, 1, 3\}$. Let $A_2^{(3)} := \{w \in A_2 : D(w) = 3\}$ and set $m := |A_2^{(3)}|$. Counting $p(D) + q(D)$ gives
+\[
+  p(D) + q(D) \le 4m + 2\bigl(n - 1 - |A_1^0| - m\bigr) = 2n - 2 + 2\bigl(m - |A_1^0|\bigr).
+\]
+Because $p(D) + q(D) \ge 2\pi(G) + 1 \ge 2n + 1$, we must have $2(m - |A_1^0|) \ge 3$, hence
+\begin{equation}\label{eq:caseA-m}
+  m \ge |A_1^0| + 2.
+\end{equation}
+
+Let $T := \{w \in A_2^{(3)} : N(w) \cap A_1^1 \ne \emptyset\}$ and $S := A_2^{(3)} \setminus T$ (so $N(u) \subseteq A_1^0$ for every $u \in S$). Observe that $|T| \le 2$: if three vertices of $T$ existed, either two have distinct neighbors $c_1 \ne c_2$ in $A_1^1$ (yielding $2$ pebbles at $r$), or all three share a single neighbor $c^* \in A_1^1$ (placing $1 + 3 = 4$ pebbles on $c^* \to 2$ on $r$). Moreover, if $|T| = 2$, say $T = \{w_1, w_2\}$, then $N(w_1) \cap A_1^1 = N(w_2) \cap A_1^1 = \{c^*\}$ for a unique $c^* \in A_1^1$.
+\begin{itemize}
+  \item \emph{Subcase $|T| = 2$.} Here $w_1, w_2 \to c^*$ already delivers $1$ pebble to $r$, so no two distinct $u_1, u_2 \in S$ can share a neighbor $c \in A_1^0$ (otherwise $u_1, u_2 \to c \to r$ delivers a second pebble to $r$). Hence $|S| \le |A_1^0|$, which with~\eqref{eq:caseA-m} forces $|S| = |A_1^0|$, $m = |A_1^0| + 2$, and $p(D) + q(D) \le 2n + 2$. If $|S| = |A_1^0| \ge 1$, every $u \in S$ has $\deg(u) = 1$; if $|S| = |A_1^0| = 0$, then $A_1^0 = \emptyset$ forces $N(w_1) = N(w_2) = \{c^*\}$, so $\deg(w_1) = 1$. In either event Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+  \item \emph{Subcase $|T| = 1$.} Write $T = \{w_1\}$; then $w_1$ delivers $1$ pebble to $r$ via $A_1^1$, so again no two vertices in $S$ can share a neighbor in $A_1^0$, yielding $|S| \le |A_1^0|$ and $m = |S| + 1 \le |A_1^0| + 1$, contradicting~\eqref{eq:caseA-m}.
+  \item \emph{Subcase $|T| = 0$.} Here $S = A_2^{(3)}$ has size $m \ge |A_1^0| + 2$, and $N(u) \subseteq A_1^0$ for all $u \in S$. Choose a map $\phi \colon S \to A_1^0$ with $\phi(u) \in N(u)$ for every $u \in S$ maximizing $\sum_{c \in A_1^0} \lfloor |\phi^{-1}(c)| / 2 \rfloor$. Since $2$ pebbles cannot reach $r$, this maximum is at most $1$. If the maximum were $0$, then $|\phi^{-1}(c)| \le 1$ for all $c \in A_1^0$, forcing $m \le |A_1^0|$, contradicting~\eqref{eq:caseA-m}. Hence the maximum is $1$, so there is a unique vertex $c_0 \in A_1^0$ with $|\phi^{-1}(c_0)| \in \{2, 3\}$ and $|\phi^{-1}(c)| \le 1$ for all $c \in A_1^0 \setminus \{c_0\}$. If $|\phi^{-1}(c_0)| = 2$, then $m \le 2 + (|A_1^0| - 1) = |A_1^0| + 1$, contradicting~\eqref{eq:caseA-m}. Thus $|\phi^{-1}(c_0)| = 3$, which forces $m = |A_1^0| + 2$, $p(D) + q(D) \le 2n + 2$, and $|\phi^{-1}(c)| = 1$ for every $c \in A_1^0 \setminus \{c_0\}$. For any $u \in \phi^{-1}(c_0)$, if $u$ had a neighbor $c' \in A_1^0 \setminus \{c_0\}$, re-assigning $\phi(u) := c'$ would yield $|\phi^{-1}(c_0)| = 2$ and $|\phi^{-1}(c')| = 2$, raising the sum to $2$ and delivering $2$ pebbles to $r$. Therefore $N(u) = \{c_0\}$ ($\deg(u) = 1$) for each $u \in \phi^{-1}(c_0)$, and Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+\end{itemize}
+This completes Case~A.
+
+\subsection{Case B: \texorpdfstring{$r \in I$}{r in I}}
+
+Let $C_1 = N(r) \subseteq C$ ($|C_1| \ge 1$), $C_0 = C \setminus C_1$, $I_2 = \{w \in I \setminus \{r\} : N(w) \cap C_1 \ne \emptyset\}$, and $I_3 = \{u \in I \setminus \{r\} : N(u) \subseteq C_0\}$. Set $C_1^+ := \{c \in C_1 : D(c) = 1\}$, $C_1^0 := C_1 \setminus C_1^+$, and $z_1 := |C_1^0|$. Also define $C_0^+ := \{c \in C_0 : D(c) \ge 1\}$ and $z_0 := |C_0 \setminus C_0^+|$.
+
+\begin{claim}\label{clm:caseB-I2}
+For every $w \in I_2$, $D(w) \le 3$.
+\end{claim}
+
+\begin{proof}
+Suppose some $w \in I_2$ has $D(w) \ge 5$; since $D(w)$ is odd, $D(w) \in \{5, 7\}$ (if $D(w) \ge 9$, $w$ sends $\ge 4$ pebbles to some $c \in N(w) \cap C_1$, delivering $2$ to $r$). Pick $c \in N(w) \cap C_1$. Set $S_{I_2} := \{y \in I_2 \setminus \{w\} : D(y) = 3\}$ and $S_{I_3} := \{u \in I_3 : D(u) = 3\}$.
+
+\smallskip
+\noindent\emph{Subcase $D(w) = 7$.} Then $w$ sends $3$ pebbles to $c \in N(w) \cap C_1$, delivering $1$ pebble to $r$. Every $c' \in N(w) \cap C_1$ must lie in $C_1^0$ (otherwise $1 + 3 = 4 \to 2$ at $r$). Furthermore, every $v \in C_0$ satisfies $D(v) \le 1$ (else $v \to c$ makes $3 + 1 = 4 \to 2$ at $r$); every $y \in I_2 \setminus \{w\}$ satisfies $D(y) \le 3$ (else $y$ sends $\ge 2$ to $C_1$); and every $u \in I_3$ satisfies $D(u) \le 3$ (else $u$ sends $\ge 2$ to $c_0 \in C_0 \to c$). Every $y \in S_{I_2}$ must have $N(y) \cap C_1 \subseteq C_1^0 \setminus \{c\}$ (since hitting $C_1^+$ or $c$ gives $2$ at $r$), and no two vertices in $S_{I_2}$ can share a neighbor in $C_1^0 \setminus \{c\}$; hence $|S_{I_2}| \le z_1 - 1$. Likewise, every $u \in S_{I_3}$ must have $N(u) \subseteq C_0^0 := C_0 \setminus C_0^+$, and no two vertices in $S_{I_3}$ share a neighbor in $C_0^0$ (else $2$ pebbles from $S_{I_3}$ enter $c_0 \to c$); hence $|S_{I_3}| \le z_0$. Counting $p(D) + q(D)$ gives
+\begin{equation*}
+  \begin{aligned}
+    p(D) + q(D)
+    &\le 8 + 4|S_{I_2}| + 4|S_{I_3}| + 2\bigl(n - 2 - z_1 - z_0 - |S_{I_2}| - |S_{I_3}|\bigr) \\
+    &= 2n + 4 - 2(z_1 - |S_{I_2}|) - 2(z_0 - |S_{I_3}|) \le 2n + 2.
+  \end{aligned}
+\end{equation*}
+For $p(D) + q(D) \ge 2n + 1$, we must have $z_1 - |S_{I_2}| = 1$ and $z_0 = |S_{I_3}|$. If $|C_1| = 1$, Lemma~\ref{lem:unit-deg} applied to $\deg(r) = 1$ gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$. Suppose $|C_1| \ge 2$, and choose $c' \in C_1 \setminus \{c\}$. Because $z_1 - |S_{I_2}| = 1$, either $c' \in C_1^+$ (holding $1$ pebble) or $c' \in C_1^0 \setminus \{c\}$ receives $1$ pebble from its matched $y \in S_{I_2}$. Similarly, because $z_0 = |S_{I_3}|$, every $c_0 \in C_0$ either holds $1$ pebble or receives $1$ pebble from its matched $u \in S_{I_3}$. If $N(w) \cap C_0 \ne \emptyset$ (pick $c_0 \in N(w) \cap C_0$), $w$ sends $2$ pebbles to $c$ ($1$ to $r$) and $1$ to $c_0$ (which sends $1$ to $c'$, combining with the $1$ on $c'$ to send $1$ to $r$). If $N(w) \cap C_0 = \emptyset$ and $|N(w) \cap C_1| \ge 2$ (pick $c' \in (N(w) \cap C_1) \setminus \{c\}$), $w$ sends $2$ to $c$ and $1$ to $c'$. Otherwise $N(w) = \{c\}$, so $\deg(w) = 1$, and Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+
+\smallskip
+\noindent\emph{Subcase $D(w) = 5$.} Here $w$ sends $2$ pebbles to $c \in N(w) \cap C_1$, delivering $1$ pebble to $r$. Again no $y \in I_2 \setminus \{w\}$ can have $D(y) \ge 5$ (otherwise $y$ sends $\ge 2$ pebbles to $C_1$, combining with the $2$ pebbles from $w$ to deliver $2$ pebbles to $r$).
+Let $k_0^*$ be the maximum number of pebbles that $C_0 \cup I_3$ can deliver to $C_1$ (via $\vec{H}(G, r)$).
+\begin{itemize}
+  \item \emph{If $C_1^+ \ne \emptyset$:} Pick $c_1^+ \in C_1^+$. We must have $k_0^* = 0$ (if $k_0^* \ge 1$, sending $1$ pebble from $C_0$ to $c_1^+$ yields $1 + 1 = 2 \to 1$ at $r$ if $c_1^+ \ne c$, or $1 + 2 + 1 = 4 \to 2$ at $r$ if $c_1^+ = c$). Also every $y \in S_{I_2}$ satisfies $N(y) \cap C_1 \subseteq C_1^0$ (if $c_1^+ \in N(y)$, sending $y \to c_1^+$ and $w \to c$ yields $2$ at $r$) and no two $y_1, y_2 \in S_{I_2}$ share a neighbor in $C_1^0 \setminus \{c\}$, while at most one $y \in S_{I_2}$ hits $c$ (so $|S_{I_2}| \le z_1$). Since $k_0^* = 0$, every $v \in C_0$ has $D(v) \le 1$, and every $u \in S_{I_3}$ has $N(u) \subseteq C_0^0$ with pairwise disjoint neighborhoods, so $|S_{I_3}| \le z_0$. Hence
+  \begin{equation*}
+    \begin{aligned}
+      p(D) + q(D)
+      &\le 6 + 4|S_{I_2}| + 4|S_{I_3}| + 2(n - 2 - z_1 - z_0 - |S_{I_2}| - |S_{I_3}|) \\
+      &= 2n + 2 - 2(z_1 - |S_{I_2}|) - 2(z_0 - |S_{I_3}|) \le 2n + 2.
+    \end{aligned}
+  \end{equation*}
+  For $p(D) + q(D) \ge 2n + 1$, equality holds: $|S_{I_2}| = z_1$ and $|S_{I_3}| = z_0$. If $|C_1| = 1$, Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2$. Otherwise pick $c' \in C_1 \setminus \{c\}$: if $c' \in C_1^+$, $c'$ already holds $1$ pebble; if $c' \in C_1^0$, $c'$ receives $1$ from its matched $y \in S_{I_2}$. Moreover, if $c \in C_1^0$, $c$ also has a matched $y_c \in S_{I_2}$ sending $1$ to $c$. Therefore: if $N(w) \cap C_0 \ne \emptyset$ (pick $c_0 \in N(w) \cap C_0$, which either has $1$ pebble or receives $1$ from $S_{I_3}$), sending $1$ from $w$ to $c$ (giving $1 + 1 = 2 \to 1$ at $r$, whether $c \in C_1^+$ or $c \in C_1^0$ via $y_c$) and $1$ from $w$ to $c_0$ (sending $1$ to $c'$, giving $1 + 1 = 2 \to 1$ at $r$) places $2$ pebbles on $r$; if $N(w) \cap C_0 = \emptyset$ and $|N(w) \cap C_1| \ge 2$, choosing $c' \in (N(w) \cap C_1) \setminus \{c\}$ and sending $1$ to $c$ and $1$ to $c'$ places $2$ pebbles on $r$; otherwise $N(w) = \{c\}$, so $\deg(w) = 1$, and Lemma~\ref{lem:unit-deg} yields a contradiction.
+  \item \emph{If $C_1^+ = \emptyset$:} Here $z_1 = |C_1| \ge 1$. Note that $k_0^* \le 1$ (if $k_0^* \ge 2$, $C_0$ sends $2$ pebbles to $c \in C_1$ if $w$ sends $2$ to $c$, giving $4 \to 2$ at $r$). Let $h_0 := \sum_{v \in C_0} \lfloor D(v)/2 \rfloor$, $e_0 := |\{v \in C_0 : D(v) \ge 2 \text{ even}\}|$, $a := \sum_{u \in I_3} \lfloor D(u)/2 \rfloor$, and fix a routing of $a$ units from $I_3$ to $C_0$ realizing $k_0^*$ with odd set $F \subseteq C_0$. As shown identically in~\eqref{eq:master-id} below (noting $w$ contributes $6$ instead of $2$ and $S_{I_2}$ contributes $2|S_{I_2}|$),
+  \[
+    p(D) + q(D) \le 2n - 2 + 4 + 2(|S_{I_2}| + k_0^* - z_1) + 2(k_0^* - |C_0 \setminus F|) - (2h_0 - e_0),
+  \]
+  and $(2h_0 - e_0) + a = z_0 + 2k_0^* - |C_0 \setminus F|$.
+  If $k_0^* = 1$, we must have $|S_{I_2}| = 0$ (any $y \in S_{I_2}$ puts $1$ on $c' \in C_1$; $C_0$ puts $1$ on $c'$, giving $2$ at $c'$ and $2$ at $c$ if $c' \ne c$, or $2+1+1=4$ at $c$ if $c'=c$), so $|S_{I_2}| + k_0^* - z_1 = 1 - z_1$. If $z_1 = 1$, $p(D)+q(D) \le 2n + 4 - 2|C_0 \setminus F| - (2h_0 - e_0)$; Lemma~\ref{lem:unit-deg} on $\deg(r) = 1$ rules out $\le 2n+2$, so $|C_0 \setminus F| = 0$ ($F = C_0$) and $2h_0 - e_0 \le 1$, forcing $a \ge 1$; any $u \in I_3$ sending to $F = C_0$ has $|N(u)| = 1$ (by the maximality argument of Lemma~\ref{lem:routing-facts}(i) below), so Lemma~\ref{lem:disjoint-nbhd} gives $\pi(G) \ge n + 4 \implies 2\pi(G) \ge 2n + 8 > 2n + 4$. If $z_1 \ge 2$, then $1 - z_1 \le -1$, giving $p(D) + q(D) \le 2n + 2 - 2|C_0 \setminus F| - (2h_0 - e_0)$, so for $\ge 2n+1$ we again need $|C_0 \setminus F| = 0$ and $2h_0 - e_0 \le 1$, forcing $a \ge 1$ and $|N(u)| = 1$; Lemma~\ref{lem:disjoint-nbhd} gives $\pi(G) \ge n + 5 - z_1 \ge n + 3$ for $z_1 = 2$ (and $p(D)+q(D) \le 2n$ for $z_1 \ge 3$), contradiction.
+  Finally, if $k_0^* = 0$, then $|S_{I_2}| \le z_1$ (at most one $y \in S_{I_2}$ hits $c$, else $w, y_1, y_2 \to c$ gives $4 \to 2$ at $r$, and no two share a neighbor in $C_1^0 \setminus \{c\}$), $2h_0 - e_0 = 0$, and $a = z_0 - |C_0 \setminus F|$, giving $p(D) + q(D) \le 2n + 2 - 2(z_1 - |S_{I_2}|) - 2|C_0 \setminus F|$. Thus $p(D) + q(D) \ge 2n + 1$ forces $|S_{I_2}| = z_1$ and $|C_0 \setminus F| = 0$ ($F = C_0$). If $z_1 = 1$, Lemma~\ref{lem:unit-deg} on $\deg(r) = 1$ rules out $2n+2$; if $z_1 \ge 2$, every $c' \in C_1$ has a matched $y \in S_{I_2}$ and every $c_0 \in C_0$ holds post-routing count $1$, so either $N(w) \cap C_0 \ne \emptyset$ (sending $w \to c$ and $w \to c_0 \to c'$), $|N(w) \cap C_1| \ge 2$ (sending $w \to c$ and $w \to c'$), both giving $2$ at $r$, or $N(w) = \{c\}$ ($\deg(w) = 1$), contradicting Lemma~\ref{lem:unit-deg}. \qedhere
+\end{itemize}
+\end{proof}
+
+By Claim~\ref{clm:caseB-I2} and the odd reduction on $I \setminus \{r\}$, every $w \in I_2$ satisfies $D(w) \in \{0, 1, 3\}$, and every $u \in I_3$ has $D(u) \in \{0, 1\}$ or $D(u) \ge 3$ odd. Let
+\[
+  I_2^{(3)} := \{w \in I_2 : D(w) = 3\}, \qquad b := |I_2^{(3)}|, \qquad a := \sum_{u \in I_3} \left\lfloor \frac{D(u)}{2} \right\rfloor.
+\]
+Set $z_{I_2} := |\{w \in I_2 : D(w) = 0\}|$ and $z_{I_3} := |\{u \in I_3 : D(u) = 0\}|$. For $c \in C_0$, define
+\[
+  h_0 := \sum_{c \in C_0} \left\lfloor \frac{D(c)}{2} \right\rfloor, \qquad e_0 := \bigl|\{c \in C_0 : D(c) \ge 2 \text{ is even}\}\bigr|.
+\]
+Notice the pointwise identity $D(c) - \mathbf{1}_{D(c) \ge 1} = 2\lfloor D(c)/2 \rfloor - \mathbf{1}_{D(c) \ge 2 \text{ even}}$ for every integer $D(c) \ge 0$. Summing over $c \in C_0$ yields
+\begin{equation}\label{eq:C0-sum}
+  \sum_{c \in C_0} D(c) = |C_0^+| + (2h_0 - e_0), \qquad\text{where } 2h_0 - e_0 = \sum_{c \in C_0} \bigl(D(c) - \mathbf{1}_{D(c) \ge 1}\bigr) \ge 0.
+\end{equation}
+
+Fix any routing $r_0 \colon E(I_3, C_0) \to \ZZ_{\ge 0}$ satisfying $\sum_{c \in N(u)} r_0(u, c) = \lfloor D(u)/2 \rfloor$ for all $u \in I_3$ (with empty sums $0$ if $C_0 = \emptyset$ or $I_3 = \emptyset$). Define post-routing counts on $C_0$ by
+\[
+  y(c) := D(c) + \sum_{u \in I_3} r_0(u, c) \quad (c \in C_0), \qquad k_0 := \sum_{c \in C_0} \left\lfloor \frac{y(c)}{2} \right\rfloor, \qquad F := \{c \in C_0 : y(c) \text{ is odd}\}.
+\]
+Summing $y(c)$ over $c \in C_0$ gives $2k_0 + |F| = \sum_{c \in C_0} D(c) + a$. Substituting $\sum_{c \in C_0} D(c) = |C_0| - z_0 + 2h_0 - e_0$ from~\eqref{eq:C0-sum} and $|F| = |C_0| - |C_0 \setminus F|$ produces the auxiliary identity
+\begin{equation}\label{eq:aux-id}
+  (2h_0 - e_0) + a = z_0 + 2k_0 - |C_0 \setminus F|.
+\end{equation}
+We now compute $p(D) + q(D) - (2n - 2) = \sum_{v \in V \setminus \{r\}} (D(v) + \mathbf{1}_{D(v) \ge 1} - 2)$ by summing across the four blocks $C_1, I_2, I_3, C_0$:
+\begin{itemize}
+  \item On $C_1$: each $c \in C_1^+$ contributes $0$, and each $c \in C_1^0$ contributes $-2$, totaling $-2z_1$.
+  \item On $I_2$: each $w \in I_2^{(3)}$ contributes $+2$, each $w$ with $D(w) = 1$ contributes $0$, and each $w$ with $D(w) = 0$ contributes $-2$, totaling $+2b - 2z_{I_2}$.
+  \item On $I_3$: each $u \in I_3$ with $D(u) = 2k_u + 1 \ge 3$ contributes $2k_u$, each $u$ with $D(u) = 1$ contributes $0$, and each $u$ with $D(u) = 0$ contributes $-2$, totaling $+2a - 2z_{I_3}$.
+  \item On $C_0$: using~\eqref{eq:C0-sum} and~\eqref{eq:aux-id},
+  \begin{align*}
+    \sum_{c \in C_0} \bigl(D(c) + \mathbf{1}_{D(c)\ge 1} - 2\bigr) + 2a
+    &= \bigl(2|C_0^+| + 2h_0 - e_0 - 2|C_0|\bigr) + 2a \\
+    &= -2z_0 - (2h_0 - e_0) + 2\bigl((2h_0 - e_0) + a\bigr) \\
+    &= 2k_0 + 2\bigl(k_0 - |C_0 \setminus F|\bigr) - (2h_0 - e_0).
+  \end{align*}
+\end{itemize}
+Combining all four contributions yields the \emph{Master Conservation Identity}:
+\begin{equation}\label{eq:master-id}
+  p(D) + q(D) = 2n - 2 + 2(b + k_0 - z_1) + 2\bigl(k_0 - |C_0 \setminus F|\bigr) - (2h_0 - e_0) - 2z_{I_2} - 2z_{I_3}.
+\end{equation}
+
+Notice immediately that $k_0 \le 3$: since $C_0 \cup C_1$ is a clique, $C_0$ can deliver $k_0$ generic pebbles to any chosen vertices of $C_1$, so $k_0 \ge 4$ places $\ge 4$ pebbles on a single $c \in C_1$ and delivers $\ge 2$ pebbles to $r$. Hence $k_0 \in \{0, 1, 2, 3\}$.
+
+Next, choose a routing $r_0$ maximizing $k_0$, and independently analyze the $I_2^{(3)} \to C_1$ interface. Let $\psi \colon I_2^{(3)} \to C_1$ be any map with $\psi(w) \in N(w) \cap C_1$ for all $w \in I_2^{(3)}$. Define $y_1(c) := D(c) + |\psi^{-1}(c)|$ for $c \in C_1$, $g_1(\psi) := \sum_{c \in C_1} \lfloor y_1(c)/2 \rfloor$, and $o_1(\psi) := |\{c \in C_1 : y_1(c) \text{ is odd}\}|$. Because $k_0$ pebbles from $C_0$ can be directed first to odd vertices of $C_1$ and then paired on any single vertex of $C_1$, the configuration delivers
+\[
+  R(\psi) := g_1(\psi) + \min\bigl(k_0, o_1(\psi)\bigr) + \left\lfloor \frac{\max\bigl(0, k_0 - o_1(\psi)\bigr)}{2} \right\rfloor
+\]
+pebbles to $r$. Choose $\psi$ to maximize $R(\psi)$, and among such maps to maximize $g_1(\psi)$. Since $D$ is not $2$-solvable for $r$, we have $R(\psi) \le 1$, hence $g_1 := g_1(\psi) \in \{0, 1\}$.
+
+\begin{lemma}[$C_1$-Defect Bound]\label{lem:C1-defect}
+Write $o_1 := o_1(\psi)$. Then:
+\begin{enumerate}
+  \item[\textup{(a)}] For $k_0 = 3$, $b = 0$, $z_1 = |C_1|$, and $b + k_0 - z_1 = 3 - |C_1| \le 2$ (with equality only if $|C_1| = 1$).
+  \item[\textup{(b)}] For $k_0 = 2$, $g_1 = 0$, $o_1 \le 1$, and $b + k_0 - z_1 = 2 + o_1 - |C_1| \le 3 - |C_1| \le 2$ (with equality only if $|C_1| = 1$).
+  \item[\textup{(c)}] For $k_0 \in \{0, 1\}$, either $b + k_0 - z_1 \le 1$, or $b + k_0 - z_1 = 2$, which occurs only if either $|C_1| = 1$, or $|C_1| \ge 2$, $k_0 = 0$, $g_1 = 1$, and $o_1 = |C_1|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Observe that $\sum_{c \in C_1} y_1(c) = 2g_1 + o_1 = |C_1^+| + b = |C_1| - z_1 + b$, so
+\begin{equation}\label{eq:b-z1}
+  b + k_0 - z_1 = 2g_1 + o_1 + k_0 - |C_1|.
+\end{equation}
+If $k_0 = 3$, $R(\psi) \le 1$ forces $g_1 = 0$ and $o_1 = 0$, so $b = |C_1^+| = 0$, $z_1 = |C_1|$, and~\eqref{eq:b-z1} gives~(a).
+If $k_0 = 2$, $R(\psi) \le 1$ forces $g_1 = 0$ and $o_1 \in \{0, 1\}$, so~\eqref{eq:b-z1} gives $b + k_0 - z_1 = 2 + o_1 - |C_1| \le 3 - |C_1|$, proving~(b).
+For $k_0 \in \{0, 1\}$: if $g_1 = 0$, then $o_1 \le |C_1| \implies b + k_0 - z_1 = o_1 + k_0 - |C_1| \le k_0 \le 1$. If $g_1 = 1$ and $k_0 = 1$, then $R(\psi) \le 1$ forces $o_1 = 0$, so~\eqref{eq:b-z1} gives $b + 1 - z_1 = 3 - |C_1| \le 1$ when $|C_1| \ge 2$, and $= 2$ when $|C_1| = 1$. Finally, if $g_1 = 1$ and $k_0 = 0$,~\eqref{eq:b-z1} gives $b - z_1 = 2 + o_1 - |C_1|$, which is $\le 1$ whenever $o_1 \le |C_1| - 1$ and equals $2$ only when $o_1 = |C_1|$.
+\end{proof}
+
+We also record the local structure forced by choosing $r_0 \colon E(I_3, C_0) \to \ZZ_{\ge 0}$ to maximize $k_0$.
+
+\begin{lemma}[Optimal $I_3 \to C_0$ Routing Properties]\label{lem:routing-facts}
+For any routing $r_0$ maximizing $k_0$:
+\begin{enumerate}
+  \item[\textup{(i)}] If $r_0(u, c) \ge 1$ with $c \in F$, then $N(u) \cap F = \{c\}$.
+  \item[\textup{(ii)}] If $r_0(u, c^*) \ge 2$ with $c^* \in C_0 \setminus F$, then $|N(u) \cap F| \le 1$.
+  \item[\textup{(iii)}] If $r_0(u_1, c^*) \ge 1$ and $r_0(u_2, c^*) \ge 1$ for distinct $u_1, u_2 \in I_3$ and $c^* \in C_0 \setminus F$, then there do not exist distinct $f_1 \in N(u_1) \cap F$ and $f_2 \in N(u_2) \cap F$; consequently, at least one of $u_1, u_2$ satisfies $|N(u_i) \cap F| \le 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In~(i), if $c' \in (N(u) \cap F) \setminus \{c\}$, shifting $1$ unit of $r_0$ from $(u, c)$ to $(u, c')$ changes $(y(c), y(c'))$ from $(\text{odd}, \text{odd})$ to $(\text{even}, \text{even})$, keeping $\lfloor y(c)/2 \rfloor$ unchanged and increasing $\lfloor y(c')/2 \rfloor$ by $1$, contradicting maximality of $k_0$.
+In~(ii), note $y(c^*) \ge 2$ is even; if distinct $f_1, f_2 \in N(u) \cap F$ existed, shifting $1$ unit from $(u, c^*)$ to $(u, f_1)$ and $1$ unit to $(u, f_2)$ decreases $\lfloor y(c^*)/2 \rfloor$ by $1$ and increases both $\lfloor y(f_1)/2 \rfloor$ and $\lfloor y(f_2)/2 \rfloor$ by $1$, raising $k_0$ by $1$.
+In~(iii), if distinct $f_1 \in N(u_1) \cap F$ and $f_2 \in N(u_2) \cap F$ existed, shifting $(u_1, c^*) \to (u_1, f_1)$ and $(u_2, c^*) \to (u_2, f_2)$ decreases $y(c^*)$ by $2$ ($-1$ in $k_0$) and increases $y(f_1), y(f_2)$ by $1$ each ($+2$ in $k_0$), again raising $k_0$ by $1$. If both $|N(u_1) \cap F| \ge 2$ and $|N(u_2) \cap F| \ge 1$, picking $f_2 \in N(u_2) \cap F$ and $f_1 \in (N(u_1) \cap F) \setminus \{f_2\}$ yields a contradiction; hence $|N(u_1) \cap F| \le 1$ or $N(u_2) \cap F = \emptyset$.
+\end{proof}
+
+We now close Case~B by checking $a = 0$ and $a \ge 1$ ($k_0 \in \{0, 1, 2, 3\}$).
+
+\medskip
+\noindent\textbf{Closure for $a = 0$ (including $C_0 = \emptyset$).}
+When $a = 0$, $y(c) = D(c)$ for every $c \in C_0$, so $k_0 = h_0$ and $|C_0 \setminus F| = z_0 + e_0$. Thus
+\[
+  2\bigl(k_0 - |C_0 \setminus F|\bigr) - (2h_0 - e_0) = 2(h_0 - z_0 - e_0) - (2h_0 - e_0) = -e_0 - 2z_0 \le 0,
+\]
+so~\eqref{eq:master-id} gives $p(D) + q(D) \le 2n - 2 + 2(b + k_0 - z_1) - e_0 - 2z_0 - 2z_{I_2} - 2z_{I_3}$.
+If $b + k_0 - z_1 \le 1$, then $p(D) + q(D) \le 2n \le 2\pi(G)$, contradicting~\eqref{eq:ce-thresh}.
+If $b + k_0 - z_1 = 2$, then $p(D) + q(D) \le 2n + 2$, and by Lemma~\ref{lem:C1-defect}, either $|C_1| = 1$ (so $\deg(r) = 1$ and Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$), or $|C_1| \ge 2$, $k_0 = 0$, $g_1 = 1$, and $o_1 = |C_1|$ (handled uniformly below for all $a \ge 0$).
+
+\medskip
+\noindent\textbf{Closure of the exceptional boundary $b + k_0 - z_1 = 2$ with $|C_1| \ge 2$, $k_0 = 0$, $g_1 = 1$, $o_1 = |C_1|$.}
+Note this closure applies for both $a = 0$ and $a \ge 1$. Since $k_0 = 0$, we have $2h_0 - e_0 = 0$ and~\eqref{eq:master-id} gives $p(D) + q(D) \le 2n + 2 - 2|C_0 \setminus F|$. For $p(D) + q(D) \ge 2n + 1$, we must have $|C_0 \setminus F| = 0$ ($F = C_0$), meaning every $c_0 \in C_0$ holds $y(c_0) = 1$. Since $g_1 = 1$ and $o_1 = |C_1|$, there is a unique $c^* \in C_1$ with $y_1(c^*) = 3$ (so $|\psi^{-1}(c^*)| \in \{2, 3\}$), and every $c' \in C_1 \setminus \{c^*\}$ has $y_1(c') = 1$. By maximality of $R(\psi)$, no $w \in \psi^{-1}(c^*)$ has any neighbor in $C_1 \setminus \{c^*\}$. If some $w \in \psi^{-1}(c^*)$ had a neighbor $c_0 \in C_0$, picking $c' \in C_1 \setminus \{c^*\}$ and redirecting $w \to c_0$ (using $y(c_0) = 1$ to send $1$ pebble from $c_0$ to $c'$, combining with $y_1(c') = 1$ to send $1$ to $r$) while keeping the remaining $|\psi^{-1}(c^*)| - 1$ units on $c^*$ (leaving $y_1(c^*) - 1 = 2 \to 1$ at $r$) delivers $2$ pebbles to $r$, contradiction. Hence $N(w) = \{c^*\}$ ($\deg(w) = 1$) for every $w \in \psi^{-1}(c^*)$, and Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+
+\medskip
+\noindent\textbf{Closure for $a \ge 1$ ($k_0 \in \{0, 1, 2, 3\}$).}
+Note $a \ge 1$ implies $I_3 \ne \emptyset$ and $C_0 \ne \emptyset$. We examine each $k_0$:
+\begin{itemize}
+  \item \emph{$k_0 = 0$.} Here $2h_0 - e_0 = 0$. By Lemma~\ref{lem:C1-defect}(c), either $b + k_0 - z_1 \le 1$ (giving $p(D) + q(D) \le 2n - 2|C_0 \setminus F| \le 2n \le 2\pi(G)$), or $|C_1| \ge 2, g_1 = 1, o_1 = |C_1|$ (closed above), or $|C_1| = 1$ and $b + k_0 - z_1 = 2$. In the last case,~\eqref{eq:master-id} gives $p(D) + q(D) \le 2n + 2 - 2|C_0 \setminus F|$; since Lemma~\ref{lem:unit-deg} ($\deg(r)=1$) gives $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, this already contradicts~\eqref{eq:ce-thresh}.
+  \item \emph{$k_0 = 1$.} By Lemma~\ref{lem:C1-defect}(c):
+  \begin{itemize}
+    \item If $|C_1| \ge 2$, then $b + 1 - z_1 \le 1$, so~\eqref{eq:master-id} gives $p(D) + q(D) \le 2n + 2 - 2|C_0 \setminus F| - (2h_0 - e_0)$. For $p(D) + q(D) \ge 2n + 1$, we must have $|C_0 \setminus F| = 0$ ($F = C_0$). Since $a \ge 1$, some $u \in I_3$ sends at least $1$ unit to $F = C_0$; by Lemma~\ref{lem:routing-facts}(i), $|N(u)| = 1$, so Lemma~\ref{lem:unit-deg} yields $2\pi(G) \ge 2n + 2 \ge p(D) + q(D)$, contradiction.
+    \item If $|C_1| = 1$, then $b + 1 - z_1 \le 2$, so~\eqref{eq:master-id} gives $p(D) + q(D) \le 2n + 4 - 2|C_0 \setminus F| - (2h_0 - e_0)$. Since $\deg(r) = 1$, Lemma~\ref{lem:unit-deg} gives $2\pi(G) \ge 2n + 2$, forcing $|C_0 \setminus F| = 0$ ($F = C_0$) for $p(D)+q(D) \ge 2n+3$. Then any $u \in I_3$ sending $\ge 1$ unit to $F = C_0$ has $|N(u)| = 1$ by Lemma~\ref{lem:routing-facts}(i), and Lemma~\ref{lem:disjoint-nbhd} gives $\pi(G) \ge n + 6 - 1 - 1 = n + 4$, so $2\pi(G) \ge 2n + 8 > 2n + 4 \ge p(D) + q(D)$, contradiction.
+  \end{itemize}
+  \item \emph{$k_0 = 2$.} By Lemma~\ref{lem:C1-defect}(b), $b + 2 - z_1 \le 3 - |C_1|$, so~\eqref{eq:master-id} gives
+  \[
+    p(D) + q(D) \le 2n + 8 - 2|C_1| - 2|C_0 \setminus F| - (2h_0 - e_0).
+  \]
+  If $|C_0 \setminus F| \ge 2$, then $p(D) + q(D) \le 2n + 4 - 2|C_1|$, which is $\le 2n \le 2\pi(G)$ when $|C_1| \ge 2$ and $\le 2n + 2 \le 2\pi(G)$ when $|C_1| = 1$ (by Lemma~\ref{lem:unit-deg}).
+  If $|C_0 \setminus F| = 0$ ($F = C_0$), Lemma~\ref{lem:routing-facts}(i) gives $u \in I_3$ with $|N(u)| = 1$, so Lemma~\ref{lem:disjoint-nbhd} gives $2\pi(G) \ge 2n + 10 - 2|C_1| > 2n + 8 - 2|C_1| \ge p(D) + q(D)$.
+  If $|C_0 \setminus F| = 1$ (write $C_0 \setminus F = \{c^*\}$), then $p(D) + q(D) \le 2n + 6 - 2|C_1| - (2h_0 - e_0)$. Whenever $2h_0 - e_0 \ge 2$, this is at most $2n + 4 - 2|C_1|$ (contradiction as above). Otherwise $2h_0 - e_0 \le 1$, so~\eqref{eq:aux-id} gives $a = z_0 + 4 - 1 - (2h_0 - e_0) \ge 2$. Either some $u \in I_3$ sends at least $1$ unit to $F$ (giving $|N(u) \cap F| = 1$ by Lemma~\ref{lem:routing-facts}(i)), or all $a \ge 2$ units land on $c^*$ (so either one $u$ sends $\ge 2$ units to $c^*$ or two distinct $u_1, u_2$ each send $\ge 1$ unit to $c^*$; by Lemma~\ref{lem:routing-facts}(ii)--(iii), at least one such $u$ satisfies $|N(u) \cap F| \le 1$). In all cases there exists $u \in I_3$ with $|N(u)| \le 1 + |C_0 \setminus F| = 2$, and Lemma~\ref{lem:disjoint-nbhd} gives $2\pi(G) \ge 2n + 8 - 2|C_1| > 2n + 6 - 2|C_1| \ge p(D) + q(D)$, contradiction.
+  \item \emph{$k_0 = 3$.} By Lemma~\ref{lem:C1-defect}(a), $b + 3 - z_1 = 3 - |C_1|$, so~\eqref{eq:master-id} gives
+  \[
+    p(D) + q(D) \le 2n + 10 - 2|C_1| - 2|C_0 \setminus F| - (2h_0 - e_0).
+  \]
+  If $|C_0 \setminus F| \ge 3$, then $p(D) + q(D) \le 2n + 4 - 2|C_1| \le 2\pi(G)$ (using Lemma~\ref{lem:unit-deg} if $|C_1| = 1$).
+  If $|C_0 \setminus F| = 0$ ($F = C_0$), Lemma~\ref{lem:routing-facts}(i) gives $u \in I_3$ with $|N(u)| = 1$, and Lemma~\ref{lem:disjoint-nbhd} gives $2\pi(G) \ge 2n + 10 - 2|C_1| \ge p(D) + q(D)$, contradicting~\eqref{eq:ce-thresh}.
+  If $|C_0 \setminus F| = 1$, then $p(D) + q(D) \le 2n + 8 - 2|C_1| - (2h_0 - e_0)$; if $2h_0 - e_0 \ge 4$, this is $\le 2n + 4 - 2|C_1| \le 2\pi(G)$, while if $2h_0 - e_0 \le 3$,~\eqref{eq:aux-id} gives $a = z_0 + 6 - 1 - (2h_0 - e_0) \ge 2$, and the identical Lemma~\ref{lem:routing-facts} check produces $u \in I_3$ with $|N(u)| \le 2$, so Lemma~\ref{lem:disjoint-nbhd} yields $2\pi(G) \ge 2n + 8 - 2|C_1| \ge p(D) + q(D)$, contradiction.
+  Finally, if $|C_0 \setminus F| = 2$ (write $C_0 \setminus F = \{c_1^*, c_2^*\}$), then $p(D) + q(D) \le 2n + 6 - 2|C_1| - (2h_0 - e_0)$. If $2h_0 - e_0 \ge 2$, this is $\le 2n + 4 - 2|C_1| \le 2\pi(G)$. If $2h_0 - e_0 \le 1$,~\eqref{eq:aux-id} gives $a = z_0 + 6 - 2 - (2h_0 - e_0) \ge 3$. Either some $u \in I_3$ sends at least $1$ unit to $F$ (giving $|N(u) \cap F| = 1$ by Lemma~\ref{lem:routing-facts}(i)), or all $a \ge 3$ units land on $\{c_1^*, c_2^*\}$. By the pigeonhole principle, at least one $c^* \in \{c_1^*, c_2^*\}$ receives at least $2$ units: either a single $u \in I_3$ sends $\ge 2$ units to $c^*$, or two distinct $u_1, u_2 \in I_3$ each send $\ge 1$ unit to $c^*$. By Lemma~\ref{lem:routing-facts}(ii)--(iii), there exists $u \in I_3$ with $|N(u) \cap F| \le 1$, hence $|N(u)| \le 1 + |C_0 \setminus F| = 3$. Lemma~\ref{lem:disjoint-nbhd} gives $\pi(G) \ge n + 6 - 3 - |C_1| = n + 3 - |C_1|$, so $2\pi(G) \ge 2n + 6 - 2|C_1| \ge p(D) + q(D)$, contradicting~\eqref{eq:ce-thresh}.
+\end{itemize}
+This exhausts all possibilities and completes the proof of Theorem~\ref{thm:2pp}.
+
+\section{Graham's Pebbling Conjecture for Split Graphs}\label{sec:graham}
+
+By Theorem~\ref{thm:2pp}, every connected split graph $G$ satisfies both \twoPP\ and \OtwoPP. Combining Theorem~\ref{thm:2pp} with the classical \twoPP\ product theorems already resolves four of the five target families in Theorem~\ref{thm:graham}:
+\begin{itemize}
+  \item If $H \cong K_m$ is a complete graph, $\pi(G \boxprod K_m) \le m\pi(G) = \pi(G)\pi(K_m)$ by~\cite[Theorem~5(i)]{Chung1989}.
+  \item If $H = T$ is a tree, $\pi(G \boxprod T) \le \pi(G)\pi(T)$ by Moews~\cite{Moews1992} and Snevily--Foster~\cite{SnevilyFoster2000}.
+  \item If $H$ is a complete bipartite graph, $\pi(G \boxprod H) \le \pi(G)\pi(H)$ by Feng--Kim~\cite{FengKim2001}.
+  \item If $H$ is a complete multipartite graph, $\pi(G \boxprod H) \le \pi(G)\pi(H)$ by Wang~\cite{Wang2001}.
+\end{itemize}
+
+For hypercubes $H = Q_d$ ($d \ge 1$), caution is required when invoking~\cite[Theorem~5(ii)]{Chung1989}, which states that $G \boxprod K_2$ inherits \twoPP\ \emph{provided} $\pi(G \boxprod K_2) = 2\pi(G)$. As verified in Section~\ref{sec:computational} (and shown in Figure~\ref{fig:census}(b)), connected split graphs can exhibit a strict product drop $\pi(G \boxprod K_2) < 2\pi(G)$, such as $G = K_3 + \text{leaf}$ ($\pi(G) = 5$ yet $\pi(G \boxprod K_2) = 9 < 10$). To establish $\pi(G \boxprod Q_d) \le 2^d \pi(G)$ without assuming equality at intermediate steps, we lift \OtwoPP\ relative to an explicit budget $M$.
+
+\begin{lemma}[Cube Lifting of \OtwoPP]\label{lem:cube-lift}
+Let $G$ be a connected graph and let $M$ be an integer satisfying $M \ge \max\{\pi(G), |V(G)|\}$ such that $(G, M)$ has the \emph{$M$-odd $2$-pebbling property}: every configuration $D$ on $G$ with $p(D) + o(D) > 2M$ is $2$-solvable for every target in $V(G)$. Then $(G \boxprod K_2, 2M)$ has the $(2M)$-odd $2$-pebbling property and $\pi(G \boxprod K_2) \le 2M$.
+\end{lemma}
+
+\begin{proof}
+Write $V(G \boxprod K_2) = G_0 \sqcup G_1$ for the two vertex-disjoint copies of $G$ joined by matching edges $(v, 1)(v, 0)$, and fix any target $r_0 = (r, 0) \in G_0$ with twin $r_1 = (r, 1) \in G_1$. For any configuration $D = (D_0, D_1)$, write $p_i := p(D_i)$ and $o_i := o(D_i) \le |V(G)| \le M$.
+
+First suppose $p_0 + p_1 = 2M$. If $p_0 \ge M \ge \pi(G)$, $G_0$ alone delivers $1$ pebble to $r_0$. If $p_0 < M$, consider the maximum number $(p_1 - o_1)/2$ of pebbles transferable from $G_1$ to $G_0$ across matching edges. If $(p_1 - o_1)/2 \ge M - p_0$, moving $M - p_0$ pebbles from $G_1$ to $G_0$ yields $M$ pebbles on $G_0$, hence $1$ pebble on $r_0$. Otherwise $(p_1 - o_1)/2 \le M - p_0 - 1$, i.e., $p_1 - o_1 \le 2M - 2p_0 - 2$; subtracting from $p_1 = 2M - p_0$ gives $o_1 \ge p_0 + 2$, so $p_1 + o_1 = 2M - p_0 + o_1 \ge 2M + 2 > 2M$. By hypothesis on $(G_1, M)$, $G_1$ moves $2$ pebbles to $r_1$, whence $1$ move puts $1$ pebble on $r_0$. Thus $\pi(G \boxprod K_2) \le 2M$.
+
+Next suppose $p_0 + o_0 + p_1 + o_1 \ge 4M + 1$.
+\begin{itemize}
+  \item If $p_0 + o_0 > 2M$, then $(G_0, M)$ moves $2$ pebbles to $r_0$.
+  \item If $p_0 \ge M$ and $p_0 + o_0 \le 2M$, then $p_1 + o_1 \ge 2M + 1 > 2M$. Thus $G_0$ moves $1$ pebble to $r_0$ and $G_1$ moves $2$ pebbles to $r_1$ (hence $1$ to $r_0$), giving $2$ pebbles on $r_0$.
+  \item If $p_0 < M$, then since $o_0 \le p_0$ and $o_1 \le |V(G)| \le M$,
+  \[
+    p_1 - o_1 = (p_0 + o_0 + p_1 + o_1) - p_0 - o_0 - 2o_1 \ge 4M + 1 - 2p_0 - 2M = 2M + 1 - 2p_0.
+  \]
+  Because $p_1 - o_1$ is even, $(p_1 - o_1)/2 \ge M - p_0 + 1 > M - p_0$. Move $M - p_0$ pebbles from $G_1$ to $G_0$ across matching edges (consuming $2(M - p_0)$ pebbles in $G_1$). Then $G_0$ receives $p_0' = p_0 + (M - p_0) = M \ge \pi(G)$ pebbles and delivers $1$ pebble to $r_0$. Crucially, removing an even number of pebbles from any vertex of $G_1$ leaves the parity of every vertex in $G_1$ unchanged, so the residual configuration $D_1'$ on $G_1$ satisfies $o(D_1') = o_1$ and
+  \[
+    p(D_1') + o(D_1') = p_1 - 2(M - p_0) + o_1 \ge (4M + 1 - p_0 - o_0) - 2M + 2p_0 = 2M + 1 + (p_0 - o_0) > 2M.
+  \]
+  By hypothesis on $(G_1, M)$, $G_1$ moves $2$ pebbles to $r_1$ and hence $1$ additional pebble to $r_0$, placing $2$ pebbles on $r_0$ in total. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:graham}]
+For trees, complete graphs, complete bipartite graphs, and complete multipartite graphs, the bound $\pi(G \boxprod H) \le \pi(G)\pi(H)$ follows directly by combining Theorem~\ref{thm:2pp} with~\cite{Chung1989,Moews1992,SnevilyFoster2000,FengKim2001,Wang2001}. For $H = Q_d$ ($d \ge 0$), let $M_0 := \pi(G) \ge |V(G)|$. By Theorem~\ref{thm:2pp}, $(G, M_0)$ satisfies \OtwoPP. Writing $Q_d = Q_{d-1} \boxprod K_2$ and setting $M_d := 2^d \pi(G)$, we have $M_d \ge 2^d |V(G)| = |V(G \boxprod Q_d)|$ at every step, so induction on $d$ via Lemma~\ref{lem:cube-lift} gives $\pi(G \boxprod Q_d) \le 2^d \pi(G) = \pi(G)\pi(Q_d)$ (since $\pi(Q_d) = 2^d$~\cite{Chung1989}).
+\end{proof}
+
+\section{Exhaustive Computational Checks and Open Directions}\label{sec:computational}
+
+Although Theorems~\ref{thm:2pp}--\ref{thm:graham} are proved purely mathematically without computer assistance, we implemented an independent deterministic verification suite (\texttt{code/verify\_split\_pebbling.py}) to stress-test Lemma~\ref{lem:elim}, Theorems~\ref{thm:2pp}--\ref{thm:tpebbling}, and our extremal constructions across all small connected split graphs.
+
+\begin{enumerate}
+  \item \emph{Cross-check of Lemma~\ref{lem:elim}.} Across all $34$ non-complete connected split graphs on $n = 6$ vertices and all $6$ target choices ($204$ graph-target pairs, $3$ adversarial/random configurations each, $612$ instances total), the maximum number of deliverable pebbles computed by an unrestricted bidirectional-edge MILP (enforcing acyclicity via topological potentials) matched both the restricted depth-$\le 3$ DAG MILP and an exact parity-bitmask dynamic program in $100\%$ of cases.
+  \item \emph{Exhaustive census on $n \le 7$.} Enumerating all $164$ connected split graphs on $1 \le n \le 7$ vertices ($1, 1, 2, 5, 12, 35, 108$ graphs for $n = 1, \dots, 7$), we computed exact $\pi_1(G)$ and exhaustively verified \twoPP\ ($p(D) + q(D) = 2\pi(G) + 1$) and Theorem~\ref{thm:tpebbling} for $t \in \{2, 3\}$ across all automorphism orbits. Table~\ref{tab:census} summarizes the diameter distribution. Notably, \emph{zero} of the $65$ diameter-$3$ split graphs on $n \le 7$ are Class~$0$ (making $G_8$ at $n = 8$ the smallest Class-$0$ diameter-$3$ split graph), and \emph{all} $65$ diameter-$3$ split graphs on $n \le 7$ attain exact equality $\pi_t(G) = \pi(G) + 8(t - 1)$ for $t \in \{2, 3\}$.
+  \item \emph{Extremal families and product drop.} Exact symmetry-reduced verification confirms $\pi_t(K_m + \{u\}) = m + 4t - 2$ ($2 \le m \le 5$), $\pi_t(K_m + \{r, u\}) = n + 8t - 4$ ($2 \le m \le 5$), $\pi_t(G_8) = 8t$ ($t \in \{1, 2, 3\}$), $\pi_1(G_{4,4}) = 10$ with $\pi_2(G_{4,4}) = 16$ and $\pi_3(G_{4,4}) = 24$, and $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 10$ (with the $8$-pebble witness $D((1,1)) = 7, D((2,1)) = 1$ failing target $(3,0)$, while every $9$-pebble configuration succeeds).
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exhaustive census of all $164$ connected split graphs on $n \le 7$ vertices by diameter $d$, showing \twoPP\ compliance, Class~$0$ counts, and exact attainment of the Theorem~\ref{thm:tpebbling} bound at $t \in \{2, 3\}$.}
+  \label{tab:census}
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    Diameter $d$ & Total connected splits & Satisfying \twoPP & Class~$0$ ($\pi(G)=n$) & Sharp Eq.~\eqref{eq:tpebbling} ($t=2,3$) \\
+    \midrule
+    $0$ & $1$  & $1$  & $1$  & $1$ \\
+    $1$ & $6$  & $6$  & $6$  & $6$ \\
+    $2$ & $92$ & $92$ & $52$ & $74$ \\
+    $3$ & $65$ & $65$ & $0$  & $65$ \\
+    \midrule
+    Total & $164$ & $164$ & $59$ & $146$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/fig3_census_n7.pdf}
+  \caption{(a) Diameter breakdown of all $164$ connected split graphs on $n \le 7$ vertices (Table~\ref{tab:census}): every graph satisfies \twoPP, all $65$ diameter-$3$ graphs saturate Theorem~\ref{thm:tpebbling}, and none is Class~$0$ until $n = 8$ ($G_8$). (b) An $8$-pebble configuration on $(K_3 + \text{leaf}) \boxprod K_2$ failing target $r = (3, 0)$, whereas every $9$-pebble configuration succeeds, demonstrating $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 2\pi(K_3 + \text{leaf}) = 10$.}
+  \label{fig:census}
+\end{figure}
+
+Three natural open directions remain. First, split graphs are a proper subclass of chordal graphs, and it remains open whether all connected chordal graphs satisfy \twoPP\ (or whether a chordal Lemke graph exists). Second, characterizing precisely which Class-$0$ diameter-$3$ split graphs satisfy $\pi_t(G) = 8t$ for all $t \ge 2$ versus $\pi_t(G) = n + 8(t - 1)$ (or intermediate regimes like $G_{4,4}$) would illuminate the full $t$-pebbling spectrum of dense diameter-$3$ graphs. Third, verifying Graham's conjecture $\pi(G \boxprod H) \le \pi(G)\pi(H)$ when \emph{both} $G$ and $H$ are arbitrary connected split graphs remains an inviting next step now that every split graph is known to satisfy \twoPP.
+
+\FloatBarrier
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}
