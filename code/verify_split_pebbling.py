@@ -709,15 +709,22 @@ def verify_extremal_families() -> dict:
     assert g44["pi_by_t"] == {1: 10, 2: 16, 3: 24}
 
     # Strict product drop pi((K_3 + leaf) box K_2) = 9 < 10 = 2*pi(K_3 + leaf)
-    G_base = make_clique_plus_leaf(3)
+    # Paw graph labeling matching Section 6(3) & Fig. 3(b):
+    # clique {0, 2, 3} with degree-3 hub 0, and pendant leaf 1 adjacent only to 0.
+    G_base = nx.Graph([(0, 2), (0, 3), (2, 3), (0, 1)])
     GK2 = nx.cartesian_product(G_base, nx.path_graph(2))
-    # Adversarial 8-pebble witness failing target (3, 0): 7 at (1, 1), 1 at (2, 1)
+    # Adversarial 8-pebble witness failing target (3, 0): 7 at leaf (1, 1), 1 at non-hub (2, 1)
     D8 = {v: 0 for v in GK2.nodes()}
     D8[(1, 1)] = 7
     D8[(2, 1)] = 1
     assert max_pebbles_unrestricted_milp(GK2, D8, (3, 0)) == 0
+    # Contrast: moving the 1 pebble onto the hub (0, 1) allows reaching (3, 0)
+    D8_hub = {v: 0 for v in GK2.nodes()}
+    D8_hub[(1, 1)] = 7
+    D8_hub[(0, 1)] = 1
+    assert max_pebbles_unrestricted_milp(GK2, D8_hub, (3, 0)) >= 1
     # Verify exhaustive 9-pebble upper bound on (K_3 + leaf) box K_2 across ALL targets!
-    # (Orbital targets: (0,0), (1,0), (3,0))
+    # (Orbital targets: hub (0,0), leaf (1,0), non-hub clique vertex (3,0))
     def compositions(total: int, k: int):
         if k == 1:
             yield (total,)

@@ -316,34 +316,35 @@ def make_fig3():
     ax1.legend(loc="upper left", frameon=True, framealpha=0.95)
 
     # Panel (b): (K3 + leaf) box K2 strict product drop (pi = 9 < 10)
-    ax2.set_xlim(-0.2, 4.85)
-    ax2.set_ylim(-0.15, 3.75)
+    # Paw graph labeling matching Section 6(3): clique {0, 2, 3} with hub 0, leaf 1 adj to 0
+    ax2.set_xlim(-0.2, 5.05)
+    ax2.set_ylim(-0.15, 3.80)
     ax2.axis("off")
     ax2.set_title(r"(b) Strict drop $\pi((K_3+\mathrm{leaf})$" + "\u25a1" + r"$K_2)=9 < 2\pi(K_3+\mathrm{leaf})$", pad=8, fontweight="bold")
 
-    # Separate nodes 1 and 2 horizontally so matching edges do not overlap!
-    p1 = {0: (2.05, 2.40), 1: (0.60, 2.95), 2: (1.02, 2.00), 3: (3.35, 2.40)}
-    p0 = {0: (2.05, 0.72), 1: (0.60, 1.27), 2: (1.02, 0.32), 3: (3.35, 0.72)}
+    # Distinct x-coordinates for all 4 vertices so vertical matching edges never overlap
+    p1 = {1: (0.58, 2.40), 0: (1.65, 2.40), 2: (2.60, 2.95), 3: (3.35, 2.02)}
+    p0 = {1: (0.58, 0.72), 0: (1.65, 0.72), 2: (2.60, 1.27), 3: (3.35, 0.34)}
 
-    box1 = FancyBboxPatch((0.10, 1.72), 3.70, 1.52, boxstyle="round,pad=0.06,rounding_size=0.14",
+    box1 = FancyBboxPatch((0.10, 1.70), 3.92, 1.58, boxstyle="round,pad=0.06,rounding_size=0.14",
                           fc="#f7f9fc", ec="#5b7c99", lw=1.0)
-    box0 = FancyBboxPatch((0.10, 0.04), 3.70, 1.52, boxstyle="round,pad=0.06,rounding_size=0.14",
+    box0 = FancyBboxPatch((0.10, 0.02), 3.92, 1.58, boxstyle="round,pad=0.06,rounding_size=0.14",
                           fc="#f7f9fc", ec="#5b7c99", lw=1.0)
     ax2.add_patch(box1)
     ax2.add_patch(box0)
-    ax2.text(4.32, 2.48, r"Layer $G_1$", ha="center", va="center", fontsize=8.8, color="#1f4e79", fontweight="bold")
-    ax2.text(4.32, 0.80, r"Layer $G_0$", ha="center", va="center", fontsize=8.8, color="#1f4e79", fontweight="bold")
+    ax2.text(4.52, 2.49, r"Layer $G_1$", ha="center", va="center", fontsize=8.8, color="#1f4e79", fontweight="bold")
+    ax2.text(4.52, 0.81, r"Layer $G_0$", ha="center", va="center", fontsize=8.8, color="#1f4e79", fontweight="bold")
 
-    edges_base = [(0, 1), (0, 2), (1, 2), (0, 3)]
+    edges_base = [(0, 1), (0, 2), (0, 3), (2, 3)]
     for u, v in edges_base:
         ax2.plot([p1[u][0], p1[v][0]], [p1[u][1], p1[v][1]], color="#4a7bb7", lw=1.35, zorder=2)
         ax2.plot([p0[u][0], p0[v][0]], [p0[u][1], p0[v][1]], color="#4a7bb7", lw=1.35, zorder=2)
-    for u in range(4):
+    for u in (0, 1, 2, 3):
         ax2.plot([p1[u][0], p0[u][0]], [p1[u][1], p0[u][1]], color="#888888", lw=1.05, ls="--", zorder=1)
 
     lbl1 = {0: "0", 1: "7", 2: "1", 3: "0"}
     lbl0 = {0: "0", 1: "0", 2: "0", 3: r"$r$"}
-    for u in range(4):
+    for u in (0, 1, 2, 3):
         fc1 = "#fff2cc" if u in (1, 2) else "#ffffff"
         ec1 = "#b36b00" if u in (1, 2) else "#2c5f8a"
         draw_node(ax2, p1[u], lbl1[u], fc=fc1, ec=ec1, r=0.19)
@@ -351,8 +352,16 @@ def make_fig3():
         ec0 = "#a61c1c" if u == 3 else "#2c5f8a"
         draw_node(ax2, p0[u], lbl0[u], fc=fc0, ec=ec0, r=0.19)
 
-    ax2.text(2.05, 3.48, r"8 pebbles fail target $r=(3,0)$, while every 9 pebbles succeed",
-             ha="center", va="center", fontsize=8.2, color="#333333")
+    # Explicit vertex labels matching Section 6(3): 1 (leaf), 0 (hub), 2, 3
+    vtxt1 = {1: (0.58, 2.78, "1 (leaf)"), 0: (1.65, 2.78, "0 (hub)"), 2: (2.96, 3.04, "2"), 3: (3.70, 2.02, "3")}
+    vtxt0 = {1: (0.58, 0.34, "1 (leaf)"), 0: (1.65, 0.34, "0 (hub)"), 2: (2.96, 1.36, "2"), 3: (3.70, 0.34, "3")}
+    for _, (vx, vy, vlab) in vtxt1.items():
+        ax2.text(vx, vy, vlab, ha="center", va="center", fontsize=7.2, color="#334155")
+    for _, (vx, vy, vlab) in vtxt0.items():
+        ax2.text(vx, vy, vlab, ha="center", va="center", fontsize=7.2, color="#334155")
+
+    ax2.text(2.08, 3.52, r"8 pebbles ($D(1,1)=7, D(2,1)=1$) fail target $r=(3,0)$; every 9 pebbles succeed",
+             ha="center", va="center", fontsize=7.8, color="#333333")
 
     fig.tight_layout(pad=0.6)
     fig.savefig(OUT_DIR / "fig3_census_n7.pdf", bbox_inches="tight")
