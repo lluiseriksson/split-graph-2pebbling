@@ -253,7 +253,7 @@ def make_fig2():
     ax2.plot(ts, pi_k5_2l, "o-", color="#1f4e79", lw=2.0, ms=6.2,
              label=r"$K_5 + \{r,u\}$ ($\delta=1$: $\pi_t = n + 8t - 4$)")
     ax2.plot(ts, ub_g44, "s--", color="#b22222", lw=1.7, ms=5.5, alpha=0.88,
-             label=r"Thm. 2 bound for $G_{4,4}$: $\pi_1(G_{4,4}) + 8(t-1)$")
+             label=r"Theorem 1.2 bound for $G_{4,4}$: $\pi_1(G_{4,4}) + 8(t-1)$")
     ax2.plot(ts, pi_g44, "D-", color="#d97706", lw=2.4, ms=7.2,
              label=r"Exact $\pi_t(G_{4,4})$ ($\pi_1=10$, $\pi_t=8t$ for $t \geq 2$)")
     ax2.plot(ts, pi_g8, "^--", color="#2e6f40", lw=1.8, ms=6.0, markerfacecolor="#ffffff", markeredgewidth=1.6,
@@ -291,7 +291,7 @@ def make_fig3():
 
     w = 0.26
     b1 = ax1.bar(diams - w, totals, width=w, color="#4a7bb7", edgecolor="#1f4e79", label="Total connected splits (all 2PP)")
-    b2 = ax1.bar(diams, thm2_eq, width=w, color="#e69f00", edgecolor="#9a6300", label=r"Exact Thm. 2 equality ($t=2,3$)")
+    b2 = ax1.bar(diams, thm2_eq, width=w, color="#e69f00", edgecolor="#9a6300", label=r"Exact Theorem 1.2 equality ($t=2,3$)")
     b3 = ax1.bar(diams + w, class0, width=w, color="#2e8b57", edgecolor="#1b4d2b", label=r"Class 0 ($\pi(G)=n$)")
 
     for bars in (b1, b2, b3):

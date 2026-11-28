@@ -8,7 +8,7 @@ Verifies:
   1. Complete enumeration of all 164 connected split graphs on n <= 7 vertices.
   2. Independent MILP cross-check of the Intra-Clique Move Elimination Lemma
      on all 34 non-complete connected split graphs on n = 6 vertices.
-  3. Exhaustive verification of Theorem 1 (2PP) and Theorem 2 (t-pebbling bound
+  3. Exhaustive verification of Theorem 1.1 (2PP) and Theorem 1.2 (t-pebbling bound
      for t in {1, 2, 3}) across all 164 connected split graphs on n <= 7.
   4. Exact verification of sharp extremal split families for d in {0, 1, 2, 3}.
   5. Exact verification of Class-0 diameter-3 split graphs G_8 and G_{4,4}
@@ -450,7 +450,7 @@ def verify_intra_clique_lemma_n6(seed: int = 2026) -> dict:
 
 def verify_all_splits_up_to_7() -> dict:
     """
-    Exhaustively verify Theorem 1 (2PP) and Theorem 2 (pi_t <= pi_1 + 2^d (t-1)
+    Exhaustively verify Theorem 1.1 (2PP) and Theorem 1.2 (pi_t <= pi_1 + 2^d (t-1)
     for t in {1, 2, 3}) on all 164 connected split graphs on n <= 7 vertices.
     """
     splits = enumerate_connected_split_graphs(7)
@@ -479,10 +479,10 @@ def verify_all_splits_up_to_7() -> dict:
                 pi1 += 1
         if pi1 == n:
             class0_by_diam[d] += 1
-        # Theorem 1 (2PP)
+        # Theorem 1.1 (2PP)
         for r in reps:
             assert find_failing_config(G, C, I, r, 2, None, check_2pp_pi=pi1) is None
-        # Theorem 2 (t = 2, 3)
+        # Theorem 1.2 (t = 2, 3)
         bound2 = pi1 + (1 << d)
         bound3 = pi1 + 2 * (1 << d)
         attained2 = False
@@ -623,7 +623,7 @@ def verify_Gab_exact(a: int, b: int, t_max: int = 3) -> Dict[str, object]:
                 p += 1
             pi_vals[t] = p
 
-    # Verify 2PP for G_{a,b}: p + q = 2*pi_1 + 1, d_target = 0
+    # Verify 2PP for G_{a,b}: p + q = 2*pi_1 + 1, d_target = 0 (targets r in I and c in C)
     pi1 = pi_vals[1]
     target_pq = 2 * pi1 + 1
     for d_u in range(min(16, target_pq)):
@@ -638,6 +638,24 @@ def verify_Gab_exact(a: int, b: int, t_max: int = 3) -> Dict[str, object]:
                         continue
                     c1 = (1,) * s1 + (0,) * (b - s1)
                     assert max_to_r(d_u, c0, c1, 0) >= 2
+
+    # Also verify 2PP on clique targets c in C1 and c in C0 (D(c)=0, D <= 1 on C \ {c})
+    for target_in_C1 in (True, False):
+        aa, bb = (a, b - 1) if target_in_C1 else (b, a - 1)
+        for d_u in range(target_pq + 1):
+            for d_r in range(target_pq - d_u + 1):
+                q_ur = (1 if d_u > 0 else 0) + (1 if d_r > 0 else 0)
+                rem_pq = target_pq - (d_u + d_r + q_ur)
+                if rem_pq < 0 or rem_pq > 2 * (aa + bb):
+                    continue
+                if rem_pq % 2 != 0:
+                    continue
+                s_C = rem_pq // 2
+                for s0 in range(max(0, s_C - bb), min(aa, s_C) + 1):
+                    s1p = s_C - s0
+                    c0 = (1,) * s0 + (0,) * (aa - s0)
+                    c1p = (1,) * s1p + (0,) * (bb - s1p)
+                    assert max_to_c1(d_u, d_r, c0, c1p, 0) >= 2
 
     return {"graph": f"G_{{{a},{b}}}", "n": n, "delta": min(a, b), "pi_by_t": pi_vals, "2pp_verified": True}
 

@@ -1,6 +1,6 @@
 \documentclass[10pt,reqno]{amsart}
 
-\usepackage[margin=0.80in]{geometry}
+\usepackage[margin=0.75in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,array}
 \usepackage{graphicx}
@@ -37,7 +37,7 @@
 \author{Lluis Eriksson}
 \address{Independent Researcher}
 \email{editor@airr.science}
-\thanks{ORCID: \href{https://orcid.org/0009-0006-7494-9040}{0009-0006-7494-9040}. Manuscript licensed under CC-BY-4.0. Deterministic verification software and figure scripts (MIT license) are available at \url{https://github.com/lluiseriksson/split-graph-2pebbling} (release tag \texttt{v1.0.0}).}
+\thanks{ORCID: \href{https://orcid.org/0009-0006-7494-9040}{0009-0006-7494-9040}. Manuscript licensed under CC-BY-4.0. Deterministic verification software and figure scripts (MIT license) are available at \url{https://github.com/lluiseriksson/split-graph-2pebbling} (release tag \texttt{v1.0.1}).}
 
 \subjclass[2020]{Primary 05C57; Secondary 05C35, 05C76}
 \keywords{Graph pebbling, split graphs, 2-pebbling property, odd 2-pebbling property, $t$-pebbling, Graham's conjecture, Lemke graphs}
@@ -124,9 +124,19 @@ Consequently, $\sigma$ uses only edges of a layered directed acyclic graph $\vec
 Let $D_0 := D$ and let $D_s$ denote the configuration immediately after move $m_s$ ($1 \le s \le \ell$). Notice that if $r$ and $D$ allow a valid sequence of length $\ell$ achieving $D_\ell(r) \ge t$, no proper shorter sequence achieves at least $t$ pebbles on $r$.
 
 \smallskip
-\noindent\textbf{Proof of (0).} Suppose for contradiction that some move $m_i = (r \to w)$ leaves $r$. Delete $m_i$ from the sequence. Immediately after index $i$, relative to $D_i$, vertex $r$ has a surplus of $+2$ pebbles, vertex $w$ has a deficit of $-1$ pebble, and every other vertex has zero discrepancy. We scan indices $s = i+1, \dots, \ell$ in order while maintaining the invariant that at step $s$, either all discrepancies are zero except a net surplus of at least $+1$ on $r$, or there is a single deficit vertex $x_s \ne r$ with discrepancy $-1$, vertex $r$ has surplus $+2$, and every $v \notin \{r, x_s\}$ has discrepancy $\ge 0$.
+\noindent\textbf{Proof of (0).} Suppose for contradiction that some move $m_i = (r \to w)$ leaves $r$. Delete $m_i$ from the sequence. Immediately after index $i$, relative to $D_i$, vertex $r$ has discrepancy $+2$, vertex $w \ne r$ has discrepancy $-1$, and every other vertex has discrepancy $0$. We scan indices $s = i+1, \dots, \ell$ in order while maintaining the invariant that after step $s$, either:
+\begin{enumerate}
+  \item[\textup{(I)}] every $v \ne r$ has discrepancy $\ge 0$ and $r$ has discrepancy at least $+1$ (zero remaining deficit), or
+  \item[\textup{(II)}] there is a unique deficit vertex $x_s \ne r$ with discrepancy $-1$, vertex $r$ has discrepancy $+2$, and every $v \notin \{r, x_s\}$ has discrepancy $\ge 0$.
+\end{enumerate}
 
-At step $s > i$: if no deficit vertex remains, or if $m_s$ does not leave $x_{s-1}$, every vertex involved in $m_s$ has at least as many pebbles as before $m_s$ in $\sigma$, so $m_s$ remains legal and preserves the invariant with $x_s = x_{s-1}$. Suppose $m_s = (x_{s-1} \to y)$ leaves $x_{s-1}$. If $D_{s-1}(x_{s-1}) \ge 3$, then with discrepancy $-1$ vertex $x_{s-1}$ still holds at least $2$ pebbles, so $m_s$ remains legal and $x_s = x_{s-1}$. If instead $D_{s-1}(x_{s-1}) = 2$, we delete $m_s$; then $x_{s-1}$ ends step $s$ with discrepancy $-1 + 2 = +1 \ge 0$, while $y$ suffers $-1$. If $y = r$, the $+2$ surplus at $r$ absorbs $-1$ to leave $+1$ surplus at $r$ with zero remaining deficit; if $y \ne r$, we set $x_s = y$ and continue. At the end of the scan, the resulting sequence has length at most $\ell - 1$, remains valid at every step, and ends with at least $D_\ell(r) + 1 \ge t + 1$ pebbles on $r$, contradicting the minimality of $\ell$.
+At step $s > i$: if~\textup{(I)} holds after step $s-1$, or~\textup{(II)} holds and $m_s$ does not leave $x_{s-1}$, then every vertex involved in $m_s$ holds at least as many pebbles as before $m_s$ in $\sigma$, so $m_s$ remains legal and preserves~\textup{(I)} or~\textup{(II)} (with $x_s = x_{s-1}$). Suppose~\textup{(II)} holds and $m_s = (x_{s-1} \to y)$ leaves $x_{s-1}$. If $D_{s-1}(x_{s-1}) \ge 3$, then with discrepancy $-1$ vertex $x_{s-1}$ still holds at least $2$ pebbles, so $m_s$ remains legal and~\textup{(II)} persists with $x_s = x_{s-1}$. If instead $D_{s-1}(x_{s-1}) = 2$, we delete $m_s$; then $x_{s-1}$ moves from discrepancy $-1$ to $-1 + 2 = +1 \ge 0$, while $y$'s discrepancy changes by $-1$:
+\begin{itemize}
+  \item if $y = r$, the $+2$ surplus at $r$ absorbs $-1$ to leave discrepancy $+1$ at $r$ and discrepancy $\ge 0$ on every $v \ne r$, entering~\textup{(I)};
+  \item if $y \ne r$ and $y$ had discrepancy $0$ before step $s$, then $y$'s discrepancy becomes $-1$, preserving~\textup{(II)} with $x_s = y$ and surplus $+2$ on $r$;
+  \item if $y \ne r$ and $y$ already had discrepancy $\ge +1$ before step $s$ (from an earlier deleted move out of $y$), then $y$'s discrepancy becomes $\ge 0$, so every $v \ne r$ has discrepancy $\ge 0$ and $r$ retains discrepancy $+2 \ge +1$, entering~\textup{(I)}.
+\end{itemize}
+At the end of the scan, the resulting sequence has length at most $\ell - 1$, remains valid at every step, and ends with at least $D_\ell(r) + 1 \ge t + 1$ pebbles on $r$, contradicting the minimality of $\ell$.
 
 \smallskip
 \noindent\textbf{Proof of (1).} Suppose some move enters $I \setminus \{r\}$, and let $m_i = (c \to u)$ be the \emph{last} move in $\sigma$ with $u \in I \setminus \{r\}$. Since $I$ is independent, $c \in C$. After step $i$, no move enters $u$.
@@ -150,7 +160,7 @@ Finally, checking the surviving edge directions in~(0)--(3) confirms that $\vec{
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/fig1_dag_compression.pdf}
+  \includegraphics[width=0.90\textwidth]{figures/fig1_dag_compression.pdf}
   \caption{Layered DAG compression from the Intra-Clique Move Elimination Lemma (Lemma~\ref{lem:elim}). (a) For $r \in C$, optimal sequences compress to depth $\le 2$ ($I \to C \setminus \{r\} \to r$ and $I_1 \to r$). (b) For $r \in I$, optimal sequences compress to depth $\le 3$ ($(I_2 \cup I_3) \to C_0 \to C_1 \to r$ and $I_2 \to C_1$); all intra-clique moves inside $C_0$ or $C_1$ and reverse moves $C_1 \to C_0$ or $C \to I \setminus \{r\}$ are eliminated.}
   \label{fig:dag}
 \end{figure}
@@ -158,7 +168,7 @@ Finally, checking the surviving edge directions in~(0)--(3) confirms that $\vec{
 Figure~\ref{fig:dag} illustrates the compressed DAGs $\vec{H}(G, r)$ for both target locations. Lemma~\ref{lem:elim} immediately implies a parity normalization on the independent set $I \setminus \{r\}$.
 
 \begin{lemma}[Upward Even-to-Odd Boost on $I \setminus \{r\}$]\label{lem:odd-boost}
-Let $G = (C \sqcup I, E)$ be a split graph with target $r \in V(G)$, and let $D$ be a configuration on $V(G)$. Suppose $u \in I \setminus \{r\}$ satisfies $D(u) = 2m \ge 2$, and define $D'$ by setting $D'(u) := 2m + 1$ and $D'(v) := D(v)$ for all $v \ne u$. Then for every $t \ge 1$, $D'$ is $t$-solvable for $r$ if and only if $D$ is $t$-solvable for $r$.
+Let $G = (C \sqcup I, E)$ be a connected split graph with target $r \in V(G)$, and let $D$ be a configuration on $V(G)$. Suppose $u \in I \setminus \{r\}$ satisfies $D(u) = 2m \ge 2$, and define $D'$ by setting $D'(u) := 2m + 1$ and $D'(v) := D(v)$ for all $v \ne u$. Then for every $t \ge 1$, $D'$ is $t$-solvable for $r$ if and only if $D$ is $t$-solvable for $r$.
 \end{lemma}
 
 \begin{proof}
@@ -178,7 +188,7 @@ Let $N(w) = \{c\} \subseteq C$. Since $k \ge 2$, there exists $r \in C \setminus
 \end{proof}
 
 \begin{lemma}[Disjoint-Neighborhood Lower Bound]\label{lem:disjoint-nbhd}
-Let $G = (C \sqcup I, E)$ be a split graph, let $r \in I$ with $C_1 = N(r) \subseteq C$, and suppose $u \in I_3$ (so $N(u) \subseteq C_0 = C \setminus C_1$). Then
+Let $G = (C \sqcup I, E)$ be a connected split graph, let $r \in I$ with $C_1 = N(r) \subseteq C$, and suppose $u \in I_3$ (so $N(u) \subseteq C_0 = C \setminus C_1$). Then
 \[
   \pi(G) \ge n + 6 - |N(u)| - |C_1|.
 \]
@@ -225,13 +235,19 @@ For $d = 2$, let $m \ge 2$ and let $G = K_m + \{u\}$ consist of a clique $C = \{
 For $d = 3$ with $\delta(G) = 1$, let $m \ge 2$ and let $G = K_m + \{r, u\}$ consist of a clique $C = \{c_0, c_1, \dots, c_{m-1}\}$ together with pendant leaves $u$ adjacent to $c_0$ and $r$ adjacent to $c_1$, so $n = m + 2 \ge 4$. By Lemma~\ref{lem:disjoint-nbhd} with $|N(u)| = |C_1| = 1$, $\pi(G) \ge n + 6 - 1 - 1 = n + 4$. Conversely, we show every configuration $D$ of $m + 6 = n + 4$ pebbles reaches every target. For any target $c \in C$, if $D(c) = 0$ and $D(c') \le 1$ for all $c' \in C \setminus \{c\}$, then $D(u) + D(r) \ge (m + 6) - (m - 1) = 7$, so $\max\{D(u), D(r)\} \ge 4$; hence either $u$ sends $\ge 2$ pebbles to $c_0$ or $r$ sends $\ge 2$ pebbles to $c_1$, delivering at least $1$ pebble to $c$ (directly if $c \in \{c_0, c_1\}$, or in one clique step otherwise). By symmetry between $r$ and $u$, it remains to consider target $r$, assuming $D(r) = 0$ and $D(c_1) \le 1$. If $D(c_1) = 1$, $u$ and $C_0 = C \setminus \{c_1\}$ hold $m + 5$ pebbles on $m$ vertices; if $D(u) \le 1$, $D(C_0) \ge m + 4$ on $m - 1$ vertices so some $c \in C_0$ has $\ge 2$ and reaches $c_1$ (giving $2$ at $c_1 \to 1$ at $r$), while if $D(u) \ge 2$, $u$ sends $\ge 1$ to $c_0$, so $C_0$ receives $\ge m + 5 - \lceil D(u)/2 \rceil \ge m$ pebbles (when $D(u) \le 10$, whereas $D(u) \ge 11$ sends $\ge 5$ to $c_0$), reaching $c_1$. If $D(c_1) = 0$, $u$ and $C_0$ hold $m + 6$ pebbles; $C_0$ receives $D(C_0) + \lfloor D(u)/2 \rfloor = m + 6 - \lceil D(u)/2 \rceil$ pebbles, which fails to send $2$ pebbles to $c_1$ only if at most $m + 1$ pebbles reside on $C_0$, forcing $\lceil D(u)/2 \rceil \ge 5$, i.e., $D(u) \ge 9$; but then $u$ sends $\ge 4$ pebbles directly to $c_0$, which sends $\ge 2$ to $c_1$ and $1$ to $r$. Thus $\pi(K_m + \{r, u\}) = n + 4$.
 Now for any $t \ge 1$, place $8t - 1$ pebbles on $u$, $1$ pebble on each of $c_2, \dots, c_{m-1}$ ($n - 4$ vertices), and $0$ on $c_0, c_1, r$, giving $n + 8t - 5$ pebbles. By Lemma~\ref{lem:elim}, $u$ sends at most $4t - 1$ to $c_0$, which sends at most $2t - 1$ to $c_1$, which sends at most $t - 1$ to $r$, while $c_2, \dots, c_{m-1}$ cannot move. Hence $\pi_t(K_m + \{r, u\}) = n + 8t - 4 = \pi(G) + 8(t - 1)$ for every $m \ge 2$ and $t \ge 1$.
 
-For $d = 3$ with $\delta(G) = 3$ (Class~$0$), consider the family $G_{a, b}$ ($a, b \ge 3$) consisting of a clique $C = C_0 \sqcup C_1$ with $|C_0| = a, |C_1| = b$ and two independent vertices $u, r$ with $N(u) = C_0$ and $N(r) = C_1$, so $n = a + b + 2$ and $\delta(G_{a,b}) = \min\{a, b\} \ge 3$. By~\cite[Theorem~3.1]{AlconGutierrezHurlbert2014}, $G_{a,b}$ is Class~$0$ ($\pi(G_{a,b}) = a + b + 2$). In particular, $G_8 := G_{3,3}$ has $\pi(G_8) = 8$. Since $\dist(u, r) = 3$, placing $8t - 1$ pebbles on $u$ fails to deliver $t$ pebbles to $r$, so $\pi_t(G_8) \ge 8t$; combined with~\eqref{eq:tpebbling}, $\pi_t(G_8) = 8t = \pi(G_8) + 8(t-1)$ for all $t \ge 1$.
+For $d = 3$ with $\delta(G) = 3$ (Class~$0$), consider the family $G_{a, b}$ ($a, b \ge 3$) consisting of a clique $C = C_0 \sqcup C_1$ with $|C_0| = a, |C_1| = b$ and two independent vertices $u, r$ with $N(u) = C_0$ and $N(r) = C_1$, so $n = a + b + 2$ and $\delta(G_{a,b}) = \min\{a, b\} \ge 3$. By Alc\'on, Gutierrez, and Hurlbert~\cite{AlconGutierrezHurlbert2014} (every connected split graph with $\delta(G) \ge 3$ is Class~$0$), $G_{a,b}$ has $\pi(G_{a,b}) = a + b + 2$. For completeness, we verify this directly: given $p(D) = a + b + 2$, for any target $c^* \in C_1$ (symmetrically $C_0$) assume $D(c^*) = 0$ and $D(c) \le 1$ on $C \setminus \{c^*\}$; if neither $C_0$ nor $C_1' := C_1 \setminus \{c^*\}$ moves a pebble to $c^*$, then either $\lfloor D(u)/2 \rfloor = 0$ ($D(u)+D(C_0) \le a+1$) or $\lfloor D(u)/2 \rfloor = 1$ with $D(C_0) = 0$ ($D(u)+D(C_0) \le 3 < a+1$), and identically $D(r)+D(C_1') \le \max\{b, 3\} = b$, yielding $p(D) \le a + b + 1$, contradiction. For target $r \in I$ (symmetrically $u \in I$), assume $D(r) = 0$ and $D(c) \le 1$ on $C_1$, set $s_1 := D(C_1) \le b$, write $D(u) = 2k_u + \epsilon$ ($\epsilon \in \{0, 1\}$), and let $o_0 := o(C_0) \le a$. The number of pebbles sent from $C_0$ to $C_1$ is $k_0 = g(C_0) + \min(k_u, o_0) + \lfloor \max(0, k_u - o_0)/2 \rfloor$: if $k_u < o_0$, then $2(g(C_0) + k_u) = D(u) + D(C_0) - o_0 - \epsilon \ge b + 1 - s_1$ (giving $k_0 \ge 2$ when $s_1 = 0$ and $k_0 \ge 1$ when $1 \le s_1 \le b - 1$; when $s_1 = b$, $D(u) + D(C_0) = a + 2 \ge 5$ forces $k_u \ge 1$ or $g(C_0) \ge 1$, so $k_0 \ge \min(k_u, o_0) + g(C_0) \ge 1$); if $k_u \ge o_0$, then $k_u + \epsilon = \lceil D(u)/2 \rceil \le \lceil (a + b + 2 - s_1)/2 \rceil$ gives $D(C_0) + k_u = (a + b + 2 - s_1) - (k_u + \epsilon) \ge \lfloor (a + b + 2 - s_1)/2 \rfloor$, which is at least $4$ ($k_0 \ge 2$) when $s_1 = 0$ and at least $2$ ($k_0 \ge 1$) when $1 \le s_1 \le b$, reaching $r$. In particular, $G_8 := G_{3,3}$ has $\pi(G_8) = 8$. Since $\dist(u, r) = 3$, placing $8t - 1$ pebbles on $u$ fails to deliver $t$ pebbles to $r$, so $\pi_t(G_8) \ge 8t$; combined with~\eqref{eq:tpebbling}, $\pi_t(G_8) = 8t = \pi(G_8) + 8(t-1)$ for all $t \ge 1$.
 
 \medskip
 \noindent\textbf{The $2t$-pebbling frontier on $G_{4,4}$.}
 Consider $G_{4,4}$ ($n = 10$, $\delta = 4$, $\diam = 3$), which is Class~$0$ so $\pi_1(G_{4,4}) = 10$. Putting $8t - 1$ pebbles on $u$ yields $\pi_t(G_{4,4}) \ge 8t$ for all $t \ge 1$. We prove that $\pi_2(G_{4,4}) = 16 < 18 = \pi_1(G_{4,4}) + 8$. Let $p(D) = 16$.
 \begin{enumerate}
-  \item If the target is $c^* \in C_1$ (and symmetrically $C_0$), assume $D(c^*) \le 1$; if $D(c^*) = 1$, removing $1$ pebble at $c^*$ leaves $15 \ge 10 = \pi_1(G_{4,4})$ pebbles, which delivers a second pebble to $c^*$. So assume $D(c^*) = 0$ and $D(c) \le 1$ on $C \setminus \{c^*\}$. Let $k_u = \lfloor D(u)/2 \rfloor$ and $k_r = \lfloor D(r)/2 \rfloor$; then $C_0$ ($4$ vertices) receives $k_u$ generic pebbles from $u$ and sends $s_0 = g(C_0) + \min(k_u, o(C_0)) + \lfloor \max(0, k_u - o(C_0))/2 \rfloor$ pebbles to $c^*$, while $C_1' := C_1 \setminus \{c^*\}$ ($3$ vertices) sends $s_1' = g(C_1') + \min(k_r, o(C_1')) + \lfloor \max(0, k_r - o(C_1'))/2 \rfloor$. Suppose for contradiction that $s_0 + s_1' \le 1$. Then $D(C_0) + k_u \le 5$ (and $s_0 = 0 \implies D(C_0) + k_u \le 4$) and $D(C_1') + k_r \le 4$ (and $s_1' = 0 \implies D(C_1') + k_r \le 3$). Moreover, since $D(C_0) \le 4$, $s_0 = 0$ forces $D(u) \le 3$ (if $k_u \ge 2$, $C_0$ receives $\ge 2$ and sends $\ge 1$) and $s_0 \le 1$ forces $D(u) \le 11$ (if $D(u) \ge 12$, $k_u \ge 6$ sends $\ge 2$ even on empty $C_0$); similarly $s_1' = 0 \implies D(r) \le 3$ and $s_1' \le 1 \implies D(r) \le 9$ (as $|C_1'| = 3$, $k_r \ge 5 \implies s_1' \ge 2$). Now if $s_0 = 1, s_1' = 0$, then $D(r) \le 3$ and $D(C_1') \le 3$, so $D(u) + D(C_0) \ge 10$; since $D(C_0) \le 4$, $D(u) \ge 6$ ($k_u \ge 3$), and $s_0 = 1$ requires $D(C_0) + k_u \le 5$, leaving $10 \le D(u) + D(C_0) \le 5 + \lceil D(u)/2 \rceil \implies D(u) \in \{10, 11\}$ and $D(C_0) = 0$ (as $k_u = 5$ on $D(C_0) \ge 1$ sends $\ge 2$ via an odd vertex of $C_0$), so $D(C_1') + D(r) \in \{5, 6\}$ with $D(C_1') \le 3, D(r) \le 3$, forcing $D(r) \ge 2$ ($k_r \ge 1$) and $D(C_1') \ge 2$ (hence $o(C_1') \ge 2$ and $s_1' \ge 1$), a contradiction. The symmetric case $s_0 = 0, s_1' = 1$ has $D(u) \le 3, D(C_0) \le 4 \implies D(r) + D(C_1') \ge 9$, so $k_r \ge 3$ and $D(C_1') + k_r \le 4 \implies D(r) \in \{8, 9\}$ and $D(C_1') = 0$, leaving $D(u) + D(C_0) \in \{7, 8\}$ with $D(u) \le 3, D(C_0) \le 4$, which is impossible. Finally $s_0 = s_1' = 0 \implies D(u) + D(C_0) + D(r) + D(C_1') \le 3 + 4 + 3 + 3 = 13 < 16$, again impossible.
+  \item If the target is $c^* \in C_1$ (and symmetrically $c^* \in C_0$), note first $D(c^*) = 0$ (else $D(c^*) \ge 1$ leaves $15 \ge 10 = \pi_1(G_{4,4})$ pebbles for a second pebble) and $D(c) \le 1$ for every $c \in C \setminus \{c^*\}$ (if $D(c) \ge 2$, moving $(c \to c^*)$ leaves $14 \ge 10 = \pi_1(G_{4,4})$ pebbles for a second pebble). Let $k_u := \lfloor D(u)/2 \rfloor$ and $k_r := \lfloor D(r)/2 \rfloor$. Then $C_0$ ($4$ vertices) sends $s_0 = \min(k_u, D(C_0)) + \lfloor \max(0, k_u - D(C_0))/2 \rfloor$ pebbles to $c^*$, while $C_1' := C_1 \setminus \{c^*\}$ ($3$ vertices) sends $s_1' = \min(k_r, D(C_1')) + \lfloor \max(0, k_r - D(C_1'))/2 \rfloor$ pebbles to $c^*$. Suppose for contradiction that $s_0 + s_1' \le 1$, so $s_0 \le 1$ and $s_1' \le 1$. Observe that $k_u \ge 4$ forces $s_0 \ge 2$ (if $D(C_0) = 0$ then $s_0 = \lfloor k_u/2 \rfloor \ge 2$; if $D(C_0) = 1$ then $s_0 \ge 1 + \lfloor (k_u-1)/2 \rfloor \ge 2$; if $D(C_0) \ge 2$ then $s_0 \ge 2$). Hence $s_0 \le 1 \implies k_u \le 3$:
+  \begin{itemize}
+    \item if $k_u \le 1$, then $D(u) \le 3$ and $D(C_0) \le |C_0| = 4$, so $D(u) + D(C_0) \le 7$;
+    \item if $k_u = 2$, $s_0 \le 1$ forces $D(C_0) \le 1$ (since $D \le 1$ on $C_0$, two occupied vertices in $C_0$ yield $2$ pebbles at $c^*$), so $D(u) \le 5$ and $D(C_0) \le 1$, giving $D(u) + D(C_0) \le 6$;
+    \item if $k_u = 3$, $s_0 \le 1$ forces $D(C_0) = 0$, so $D(u) \le 7$ and $D(u) + D(C_0) \le 7$.
+  \end{itemize}
+  Identically on $C_1'$ ($|C_1'| = 3$): $k_r \ge 4$ forces $s_1' \ge 2$, so $s_1' \le 1 \implies k_r \le 3$: if $k_r \le 1$ then $D(r) + D(C_1') \le 3 + 3 = 6$; if $k_r = 2$ then $D(r) + D(C_1') \le 5 + 1 = 6$; and if $k_r = 3$ then $D(r) + D(C_1') \le 7 + 0 = 7$. Consequently, $s_0 + s_1' \le 1 \implies p(D) = (D(u) + D(C_0)) + (D(r) + D(C_1')) \le 7 + 7 = 14 < 16$, a contradiction.
   \item If the target is $r \in I$ (and symmetrically $u \in I$), assume $D(r) = 0$ (since $D(r) \ge 1$ leaves $15 \ge 10 = \pi_1(G_{4,4})$ for a second pebble) and $D(c) \le 1$ on $C_1$ (since $D(c) \ge 2$ gives $1$ on $r$ and leaves $14 \ge 10$ elsewhere). Let $s_1 := D(C_1) \in \{0, 1, 2, 3, 4\}$, write $D(u) = 2k_u + \epsilon$ ($\epsilon \in \{0, 1\}$), and let $o_0 := |\{c \in C_0 : D(c) \text{ odd}\}| \le 4$. Note that $k_0 = \frac{D(C_0) - o_0}{2} + \min(k_u, o_0) + \lfloor \max(0, k_u - o_0)/2 \rfloor$ pebbles arrive in $C_1$, which suffices to deliver $2$ pebbles to $r$ whenever $k_0 \ge \max(2, 4 - s_1)$.
   If $k_u < o_0$, then $k_u \le 3$ and $k_0 = \frac{16 - s_1 - \epsilon - o_0}{2} \ge \lceil (11 - s_1)/2 \rceil \ge \max(2, 4 - s_1)$ for every $s_1 \in \{0,1,2,3,4\}$.
   If $k_u \ge o_0$, then $k_0 = \lfloor (D(C_0) + k_u)/2 \rfloor = \lfloor (16 - s_1 - k_u - \epsilon)/2 \rfloor$. Since $2k_u + \epsilon + s_1 \le 16$, we have $k_u + \epsilon \le 8$ for $s_1 \in \{0, 1\}$ (giving $k_0 \ge 4$ when $s_1 = 0$ and $k_0 \ge 3$ when $s_1 = 1$), $k_u + \epsilon \le 7$ for $s_1 \in \{2, 3\}$, and $k_u + \epsilon \le 6$ for $s_1 = 4$ (giving $k_0 \ge 3 \ge 2$ in all cases with $s_1 \ge 2$).
@@ -241,7 +257,7 @@ Hence $\pi_2(G_{4,4}) = 16$. Now by induction on $t \ge 2$ using Lemmas~\ref{lem
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/fig2_extremal_and_frontier.pdf}
+  \includegraphics[width=0.90\textwidth]{figures/fig2_extremal_and_frontier.pdf}
   \caption{Diameter-$3$ extremal split graphs and the $2t$-pebbling frontier. (a) Non-Class-$0$ ($\delta=1$) family $K_m + \{r, u\}$ attaining $\pi_t = n + 8t - 4$, versus Class-$0$ ($\delta=a \ge 3$) family $G_{a,a}$. (b) Exact $t$-pebbling numbers for $K_5 + \{r, u\}$ ($n=7$), $G_8 = G_{3,3}$ ($n=8$, saturating $8t = \pi_1 + 8(t-1)$), and $G_{4,4}$ ($n=10$, where $\pi_1 = 10$ jumps sub-maximally to $\pi_t = 8t$ for all $t \ge 2$).}
   \label{fig:extremal}
 \end{figure}
@@ -528,15 +544,7 @@ For trees, complete graphs, complete bipartite graphs, and complete multipartite
 
 \section{Exhaustive Computational Checks and Open Directions}\label{sec:computational}
 
-Although Theorems~\ref{thm:2pp}--\ref{thm:graham} are proved purely mathematically without computer assistance, we implemented an independent deterministic verification suite (\texttt{code/verify\_split\_pebbling.py}) to stress-test Lemma~\ref{lem:elim}, Theorems~\ref{thm:2pp}--\ref{thm:tpebbling}, and our extremal constructions across all small connected split graphs.
-
-\begin{enumerate}
-  \item \emph{Cross-check of Lemma~\ref{lem:elim}.} Across all $34$ non-complete connected split graphs on $n = 6$ vertices and all $6$ target choices ($204$ graph-target pairs, $3$ adversarial/random configurations each, $612$ instances total), the maximum number of deliverable pebbles computed by an unrestricted bidirectional-edge MILP (enforcing acyclicity via topological potentials) matched both the restricted depth-$\le 3$ DAG MILP and an exact parity-bitmask dynamic program in $100\%$ of cases.
-  \item \emph{Exhaustive census on $n \le 7$.} Enumerating all $164$ connected split graphs on $1 \le n \le 7$ vertices ($1, 1, 2, 5, 12, 35, 108$ graphs for $n = 1, \dots, 7$), we computed exact $\pi_1(G)$ and exhaustively verified \twoPP\ ($p(D) + q(D) = 2\pi(G) + 1$) and Theorem~\ref{thm:tpebbling} for $t \in \{2, 3\}$ across all automorphism orbits. Table~\ref{tab:census} summarizes the diameter distribution. Notably, \emph{zero} of the $65$ diameter-$3$ split graphs on $n \le 7$ are Class~$0$ (making $G_8$ at $n = 8$ the smallest Class-$0$ diameter-$3$ split graph), and \emph{all} $65$ diameter-$3$ split graphs on $n \le 7$ attain exact equality $\pi_t(G) = \pi(G) + 8(t - 1)$ for $t \in \{2, 3\}$.
-  \item \emph{Extremal families and product drop.} Exact symmetry-reduced verification confirms $\pi_t(K_m + \{u\}) = m + 4t - 2$ ($2 \le m \le 5$), $\pi_t(K_m + \{r, u\}) = n + 8t - 4$ ($2 \le m \le 5$), $\pi_t(G_8) = 8t$ ($t \in \{1, 2, 3\}$), $\pi_1(G_{4,4}) = 10$ with $\pi_2(G_{4,4}) = 16$ and $\pi_3(G_{4,4}) = 24$, and $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 10$ (with the $8$-pebble witness $D((1,1)) = 7, D((2,1)) = 1$ failing target $(3,0)$, while every $9$-pebble configuration succeeds).
-\end{enumerate}
-
-\begin{table}[htbp]
+\begin{table}[t]
   \centering
   \caption{Exhaustive census of all $164$ connected split graphs on $n \le 7$ vertices by diameter $d$, showing \twoPP\ compliance, Class~$0$ counts, and exact attainment of the Theorem~\ref{thm:tpebbling} bound at $t \in \{2, 3\}$.}
   \label{tab:census}
@@ -554,9 +562,17 @@ Although Theorems~\ref{thm:2pp}--\ref{thm:graham} are proved purely mathematical
   \end{tabular}
 \end{table}
 
+Although Theorems~\ref{thm:2pp}--\ref{thm:graham} are proved purely mathematically without computer assistance, we implemented an independent deterministic verification suite (\texttt{code/verify\_split\_pebbling.py}) to stress-test Lemma~\ref{lem:elim}, Theorems~\ref{thm:2pp}--\ref{thm:tpebbling}, and our extremal constructions across all small connected split graphs.
+
+\begin{enumerate}
+  \item \emph{Cross-check of Lemma~\ref{lem:elim}.} Across all $34$ non-complete connected split graphs on $n = 6$ vertices and all $6$ target choices ($204$ graph-target pairs, $3$ adversarial/random configurations each, $612$ instances total), the maximum number of deliverable pebbles computed by an unrestricted bidirectional-edge MILP (enforcing acyclicity via topological potentials) matched both the restricted depth-$\le 3$ DAG MILP and an exact parity-bitmask dynamic program in $100\%$ of cases.
+  \item \emph{Exhaustive census on $n \le 7$.} Enumerating all $164$ connected split graphs on $1 \le n \le 7$ vertices ($1$, $1$, $2$, $5$, $12$, $35$, $108$ graphs for $n = 1, \dots, 7$), we computed exact $\pi_1(G)$ and checked \twoPP\ ($p(D) + q(D) = 2\pi(G) + 1$) and Theorem~\ref{thm:tpebbling} for $t \in \{2, 3\}$ exhaustively across all automorphism orbits. Table~\ref{tab:census} summarizes the diameter distribution. Notably, \emph{zero} of the $65$ diameter-$3$ split graphs on $n \le 7$ are Class~$0$ (making $G_8$ at $n = 8$ the smallest Class-$0$ diameter-$3$ split graph), and \emph{all} $65$ diameter-$3$ split graphs on $n \le 7$ attain exact equality $\pi_t(G) = \pi(G) + 8(t - 1)$ for $t \in \{2, 3\}$.
+  \item \emph{Extremal families and product drop.} Exact symmetry-reduced verification confirms $\pi_t(K_m + \{u\}) = m + 4t - 2$ ($2 \le m \le 5$), $\pi_t(K_m + \{r, u\}) = n + 8t - 4$ ($2 \le m \le 5$), $\pi_t(G_8) = 8t$ ($t \in \{1, 2, 3\}$), $\pi_1(G_{4,4}) = 10$ with $\pi_2(G_{4,4}) = 16$ and $\pi_3(G_{4,4}) = 24$, and $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 10$ (with the $8$-pebble witness $D((1,1)) = 7, D((2,1)) = 1$ failing target $(3,0)$, while every $9$-pebble configuration succeeds).
+\end{enumerate}
+
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.88\textwidth]{figures/fig3_census_n7.pdf}
+  \includegraphics[width=0.82\textwidth]{figures/fig3_census_n7.pdf}
   \caption{(a) Diameter breakdown of all $164$ connected split graphs on $n \le 7$ vertices (Table~\ref{tab:census}): every graph satisfies \twoPP, all $65$ diameter-$3$ graphs saturate Theorem~\ref{thm:tpebbling}, and none is Class~$0$ until $n = 8$ ($G_8$). (b) An $8$-pebble configuration on $(K_3 + \text{leaf}) \boxprod K_2$ failing target $r = (3, 0)$, whereas every $9$-pebble configuration succeeds, demonstrating $\pi((K_3 + \text{leaf}) \boxprod K_2) = 9 < 2\pi(K_3 + \text{leaf}) = 10$.}
   \label{fig:census}
 \end{figure}
