@@ -3,7 +3,7 @@
 Manuscript and deterministic verification code for:
 
 > **The 2-Pebbling Property, Sharp $t$-Pebbling Bounds, and Graham's Conjecture for Split Graphs**  
-> Lluis Eriksson ([ORCID: 0009-0006-7494-9040](https://orcid.org/0009-0006-7494-9040))
+> Lluis Eriksson
 
 ## Main Results (`v1.0.2`)
 1. **Theorem 1.1 (Full 2-Pebbling Property):** Every connected split graph satisfies Chung's $2$-pebbling property (`2PP`) and hence the odd $2$-pebbling property (`O2PP`). No split graph is a Lemke graph.
